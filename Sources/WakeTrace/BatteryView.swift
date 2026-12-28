@@ -356,8 +356,12 @@ struct NightBatteryChart: View {
                 }
             }
             .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 5)) {
-                    AxisValueLabel(format: isOverADay ? .dateTime.weekday(.abbreviated).hour().minute() : .dateTime.hour().minute())
+                AxisMarks(values: .automatic(desiredCount: 5)) { value in
+                    if !isOverADay {
+                        AxisValueLabel(format: .dateTime.hour().minute())
+                    } else if let date = value.as(Date.self), hasRoom(at: date) {
+                        AxisValueLabel(format: .dateTime.weekday(.abbreviated).hour().minute())
+                    }
                 }
             }
             .pointing(at: $pointed)
@@ -374,6 +378,12 @@ struct NightBatteryChart: View {
 
     /// Then the same time comes round twice, so the times need their day.
     private var isOverADay: Bool { (night.hours ?? 0) > 24 }
+
+    /// Those longer names would be cut short at the very edge.
+    private func hasRoom(at date: Date) -> Bool {
+        guard let end = night.end else { return true }
+        return end.timeIntervalSince(date) > end.timeIntervalSince(night.start) * 0.08
+    }
 
     /// The nearest recorded moment, so nothing shown is a guess.
     private var readout: String? {

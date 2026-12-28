@@ -18,7 +18,7 @@ public struct TimeSpan: Sendable {
 
     public var crossesMidnight: Bool { end.map { !calendar.isDate(start, inSameDayAs: $0) } ?? false }
 
-    /// "Sat, 26 Dec 2026" or "Sat 26 – Mon 28 Dec". The year is left out of the longer one unless asked for.
+    /// "Sat, 26 Dec 2026" or "Sat 26 Dec – Mon 28 Dec". The year is left out of the longer one unless asked for.
     public func days(withYear: Bool = false) -> String {
         guard let end, end > start, crossesMidnight else {
             return start.formatted(style.weekday(.abbreviated).day().month().year())
@@ -30,13 +30,16 @@ public struct TimeSpan: Sendable {
 
     /// "10:41 to 12:29" or "Sat 10:41 to Mon 12:29".
     public var times: String {
-        "\(time(start)) to \(end.map(time) ?? "not recorded")"
+        times { $0.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: calendar.timeZone)) }
+    }
+
+    /// The same, with each time written by `write`, so it matches the times around it.
+    func times(_ write: (Date) -> String) -> String {
+        func time(_ date: Date) -> String {
+            crossesMidnight ? "\(date.formatted(style.weekday(.abbreviated))) \(write(date))" : write(date)
+        }
+        return "\(time(start)) to \(end.map(time) ?? "not recorded")"
     }
 
     private var style: Date.FormatStyle { Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone) }
-
-    private func time(_ date: Date) -> String {
-        let time = date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: calendar.timeZone))
-        return crossesMidnight ? "\(date.formatted(style.weekday(.abbreviated))) \(time)" : time
-    }
 }

@@ -71,7 +71,7 @@ public struct ReportWriter {
 
     private func section(_ period: AwakePeriod) -> [String] {
         [heading("\(dates.string(from: period.start)): didn't sleep", level: 2), "",
-         item("Screen off but Mac awake: \(TimeSpan(period.start, period.end, timeZone: times.timeZone, locale: times.locale).times) (\(Self.duration(period.seconds)))")]
+         item("Screen off but Mac awake: \(TimeSpan(period.start, period.end, timeZone: times.timeZone, locale: times.locale).times(times.string)) (\(Self.duration(period.seconds)))")]
             + (period.holders.isEmpty ? [item("Kept awake by: nothing recorded")]
                : period.holders.map { item(escape("Kept awake by \($0.process) for \(Self.duration($0.seconds)): \($0.explanation)")) })
     }

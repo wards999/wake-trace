@@ -19,8 +19,8 @@ final class TimeSpanTests: XCTestCase {
 
     func testTwoDaysAsleepNamesBothEnds() throws {
         let long = try span("26T10:41", "28T12:29")
-        XCTAssertEqual(plain(long.days()), "Sat 26 – Mon 28 Dec")
-        XCTAssertTrue(plain(long.days(withYear: true)).hasSuffix("Mon 28 Dec 2026"), long.days(withYear: true))
+        XCTAssertEqual(plain(long.days()), "Sat 26 Dec – Mon 28 Dec")
+        XCTAssertTrue(plain(long.days(withYear: true)).hasSuffix("Mon, 28 Dec 2026"), long.days(withYear: true))
         XCTAssertEqual(long.times, "Sat 10:41 to Mon 12:29")
     }
 
