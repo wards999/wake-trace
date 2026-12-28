@@ -12,12 +12,9 @@ extension DrainRating {
 }
 
 extension Night {
-    var title: String { start.formatted(.dateTime.weekday(.abbreviated).day().month().year()) }
-
-    var timeRange: String {
-        let from = start.formatted(date: .omitted, time: .shortened)
-        return "\(from) to \(end?.formatted(date: .omitted, time: .shortened) ?? "not recorded")"
-    }
+    var span: TimeSpan { TimeSpan(start, end) }
+    var title: String { span.days() }
+    var timeRange: String { span.times }
 }
 
 /// Shared by every page that depends on which log is open.
@@ -140,8 +137,7 @@ private struct OlderNights: View {
             LazyVStack(alignment: .leading, spacing: 8) {
                 ForEach(nights.reversed()) { night in
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(night.start.formatted(.dateTime.weekday(.abbreviated).day().month().year())
-                             + ", \(night.start.formatted(date: .omitted, time: .shortened)) to \(night.end.formatted(date: .omitted, time: .shortened))")
+                        Text("\(TimeSpan(night.start, night.end).days(withYear: true)), \(TimeSpan(night.start, night.end).times)")
                         Text(night.summary.prefix(1).uppercased() + night.summary.dropFirst()).foregroundStyle(.secondary)
                     }
                     .font(.caption)
@@ -270,7 +266,7 @@ private struct NightDetail: View {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        Text(night.title).font(.title2.weight(.semibold))
+                        Text(night.span.days(withYear: true)).font(.title2.weight(.semibold))
                         RatingBadge(night: night)
                     }
                     Text(night.timeRange + (night.hours.map { " (\(ReportWriter.duration(Int($0 * 3600))))" } ?? ""))

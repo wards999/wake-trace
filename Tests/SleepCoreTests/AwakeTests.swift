@@ -135,7 +135,7 @@ final class AwakeTests: XCTestCase {
 
         let text = ReportWriter(format: .markdown, timeZone: TimeZone(identifier: "UTC")!, locale: Locale(identifier: "en_GB"))
             .write(cards) { _ in [] }
-        XCTAssertTrue(text.contains("- Screen off but Mac awake: 23:40 to 06:02 (6h 22m)"), text)
+        XCTAssertTrue(text.contains("- Screen off but Mac awake: Fri 23:40 to Sat 06:02 (6h 22m)"), text)
         XCTAssertTrue(text.contains("- Kept awake by Example Player for 6h 15m: Reason given: Playing a film"), text)
         XCTAssertTrue(text.contains("- Slept at 22:15, awake again 6s later: USB device"), text)
     }

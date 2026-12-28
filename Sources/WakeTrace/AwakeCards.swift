@@ -23,8 +23,8 @@ private func day(_ date: Date) -> String { date.formatted(.dateTime.weekday(.abb
 private func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
 
 extension AwakePeriod {
-    var title: String { day(start) }
-    var timeRange: String { "\(time(start)) to \(time(end))" }
+    var title: String { TimeSpan(start, end).days() }
+    var timeRange: String { TimeSpan(start, end).times }
     var keptAwakeBy: String {
         holders.first.map { "Kept awake by \($0.process)" + (holders.count > 1 ? " and \(holders.count - 1) more" : "") }
             ?? "No app was recorded keeping it awake"
@@ -58,7 +58,7 @@ struct InstantCard: View {
                 Spacer()
                 Badge("Woke straight away", .orange)
             }
-            Label(wakes.sleeps.count == 1 ? time(wakes.start) : "\(time(wakes.start)) to \(time(wakes.end))", systemImage: "bolt")
+            Label(wakes.sleeps.count == 1 ? time(wakes.start) : TimeSpan(wakes.start, wakes.end).times, systemImage: "bolt")
                 .foregroundStyle(.secondary)
             Text(wakes.sleeps.count == 1 ? "Went to sleep once and didn't stay asleep" : "Tried to sleep \(wakes.sleeps.count) times")
             if let cause = wakes.causes.first?.cause.title {

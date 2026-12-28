@@ -168,6 +168,7 @@ final class NightTests: XCTestCase {
         let text = report(.markdown, example)
         XCTAssertTrue(text.hasPrefix("# Sleep report\n"))
         XCTAssertTrue(text.contains("- Lid closed: 23:04"))
+        XCTAssertNotNil(text.range(of: "- Woke up: \\w+,? \\d+ March 2026, \\d\\d:\\d\\d", options: .regularExpression), text)
         XCTAssertTrue(text.contains("- Battery: lost 15% (91% to 76%), 1.8% an hour (Medium)"))
         XCTAssertTrue(text.contains("- Battery: plugged in"))
         XCTAssertTrue(text.contains("### Settings to check"))

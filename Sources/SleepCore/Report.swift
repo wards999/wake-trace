@@ -47,7 +47,8 @@ public struct ReportWriter {
         var lines = [heading(dates.string(from: night.start), level: 2), ""]
         let began = night.isLidClose ? "Lid closed" : "Went to sleep"
         lines.append(item("\(began): \(times.string(from: night.start))"))
-        lines.append(item(night.end.map { "Woke up: \(times.string(from: $0)) (\(Self.duration(Int($0.timeIntervalSince(night.start)))))" }
+        let crosses = TimeSpan(night.start, night.end, timeZone: times.timeZone, locale: times.locale).crossesMidnight
+        lines.append(item(night.end.map { "Woke up: \(crosses ? dates.string(from: $0) + ", " : "")\(times.string(from: $0)) (\(Self.duration(Int($0.timeIntervalSince(night.start)))))" }
                           ?? "Woke up: not recorded"))
         lines.append(item("Battery: \(Self.battery(night))"))
         lines.append(item("Background wakes: \(night.backgroundWakes.count), awake for \(Self.duration(night.secondsAwake)) in total"))
@@ -70,7 +71,7 @@ public struct ReportWriter {
 
     private func section(_ period: AwakePeriod) -> [String] {
         [heading("\(dates.string(from: period.start)): didn't sleep", level: 2), "",
-         item("Screen off but Mac awake: \(times.string(from: period.start)) to \(times.string(from: period.end)) (\(Self.duration(period.seconds)))")]
+         item("Screen off but Mac awake: \(TimeSpan(period.start, period.end, timeZone: times.timeZone, locale: times.locale).times) (\(Self.duration(period.seconds)))")]
             + (period.holders.isEmpty ? [item("Kept awake by: nothing recorded")]
                : period.holders.map { item(escape("Kept awake by \($0.process) for \(Self.duration($0.seconds)): \($0.explanation)")) })
     }

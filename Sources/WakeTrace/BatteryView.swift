@@ -285,7 +285,11 @@ private struct LossChart: View {
     }
 
     private var readout: String? {
-        here.map { "\($0.start.formatted(.dateTime.weekday(.abbreviated).day().month())), \($0.timeRange) · \(NightText.battery($0))" }
+        here.map { night in
+            // The two days are enough; with the times as well, there is no room for the loss.
+            let when = night.span.crossesMidnight ? night.title : "\(night.start.formatted(.dateTime.weekday(.abbreviated).day().month())), \(night.timeRange)"
+            return "\(when) · \(NightText.battery(night))"
+        }
     }
 }
 
@@ -352,7 +356,9 @@ struct NightBatteryChart: View {
                 }
             }
             .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 5)) { AxisValueLabel(format: .dateTime.hour().minute()) }
+                AxisMarks(values: .automatic(desiredCount: 5)) {
+                    AxisValueLabel(format: isOverADay ? .dateTime.weekday(.abbreviated).hour().minute() : .dateTime.hour().minute())
+                }
             }
             .pointing(at: $pointed)
             .frame(height: 160)
@@ -366,11 +372,15 @@ struct NightBatteryChart: View {
         }
     }
 
+    /// Then the same time comes round twice, so the times need their day.
+    private var isOverADay: Bool { (night.hours ?? 0) > 24 }
+
     /// The nearest recorded moment, so nothing shown is a guess.
     private var readout: String? {
         guard let pointed, let event = night.events.filter({ $0.charge != nil })
             .min(by: { abs($0.date.timeIntervalSince(pointed)) < abs($1.date.timeIntervalSince(pointed)) }) else { return nil }
-        return "\(event.date.formatted(date: .omitted, time: .shortened)) · \(event.charge ?? 0)% · \(event.isWake ? event.cause.title : event.title)"
+        let day = isOverADay ? event.date.formatted(.dateTime.weekday(.abbreviated)) + " " : ""
+        return "\(day)\(event.date.formatted(date: .omitted, time: .shortened)) · \(event.charge ?? 0)% · \(event.isWake ? event.cause.title : event.title)"
     }
 }
 

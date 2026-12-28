@@ -203,7 +203,7 @@ now, level = datetime(2026, 3, 1, 12), 100.0 # Ends early on the last day, which
 def line(domain, text): print(f"{now:%Y-%m-%d %H:%M:%S} +0000 {domain:<20}\t{text} Using BATT (Charge:{round(level)}%)")
 for day in range(7):
     line("Sleep", "Entering Sleep state due to 'Clamshell Sleep'")
-    for wake in range(14):
+    for wake in range(34 if day == 6 else 14): # The last sleep lasts two days.
         now += timedelta(minutes=88); level -= 0.13 + 0.04 * (day % 3)
         line("DarkWake", "DarkWake from Deep Idle [CDN] : due to AOP.OutboxNotEmpty AOP.MBIEndpoint.40 spu_queue_overflow_ep40/")
         now += timedelta(seconds=6)
@@ -214,6 +214,7 @@ for day in range(7):
         line("Wake", "Wake from Deep Idle [CDNVA] : due to lidopen")
     now += timedelta(hours=2 + day % 2); level -= 6 + 4 * (day % 2)
 LOG
+shoot long-sleep --args -log "$PWD/build/quiet.log" -card night
 shoot battery-quiet --args -log "$PWD/build/quiet.log" -section battery
 shoot battery-quiet-dark --args -log "$PWD/build/quiet.log" -section battery -dark YES -pointAt 0.5
 shoot battery-day --args -log "$PWD/build/quiet.log" -section battery -pointAt 0.68
