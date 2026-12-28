@@ -103,6 +103,12 @@ public struct ReportWriter {
         return minutes > 0 ? "\(minutes)m" : "\(seconds)s"
     }
 
+    /// To the second under an hour. "1h 52s" would be too easy to read as 1h 52m.
+    public static func exactDuration(_ seconds: Int) -> String {
+        guard (60..<3600).contains(seconds), seconds % 60 > 0 else { return duration(seconds) }
+        return "\(seconds / 60)m \(seconds % 60)s"
+    }
+
     private func heading(_ text: String, level: Int) -> String {
         format == .markdown ? String(repeating: "#", count: level) + " " + text : level == 1 ? text.uppercased() : text
     }

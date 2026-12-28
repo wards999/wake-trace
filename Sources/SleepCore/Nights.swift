@@ -130,7 +130,12 @@ public struct RepeatCause: Identifiable, Equatable, Sendable {
     public var id: String { tally.id }
 
     /// Seen on at least three nights, and on at least half of them.
-    public var isRepeatOffender: Bool { nightsSeen >= 3 && nightsSeen * 2 >= nightsTotal }
+    private var isCommon: Bool { nightsSeen >= 3 && nightsSeen * 2 >= nightsTotal }
+    /// macOS's own upkeep, taking under five minutes a night. Every Mac does this.
+    public var isRoutine: Bool {
+        isCommon && [.timer, .powerNap, .system].contains(tally.cause.category) && tally.secondsAwake < nightsSeen * 300
+    }
+    public var isRepeatOffender: Bool { isCommon && !isRoutine }
 
     public static func find(in nights: [Night]) -> [RepeatCause] {
         CauseTally.tally(nights.flatMap(\.backgroundWakes)).map { tally in

@@ -156,6 +156,13 @@ public struct InstantWakes: Identifiable, Equatable, Sendable {
                 found.append(InstantWakes(sleeps: [sleep]))
             }
         }
+        .filter { !$0.wasStillInUse }
+    }
+
+    /// The Mac dozed off by itself and was touched at once: someone was sitting there. Again within
+    /// the hour, it could be a faulty mouse or a knocked desk.
+    private var wasStillInUse: Bool {
+        sleeps.count == 1 && sleeps[0].events[0].cause.title == "Not being used" && sleeps[0].events.last?.cause.category == .user
     }
 }
 

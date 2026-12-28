@@ -124,6 +124,15 @@ final class AwakeTests: XCTestCase {
         XCTAssertTrue(instant(sleep("1 22:00:00"), wake("1 22:00:20", dark: true)).isEmpty)
     }
 
+    func testCarryingOnAfterItDozesOffIsNotAFault() {
+        // Left idle for a moment, then touched.
+        XCTAssertTrue(instant(sleep("1 10:54:17"), wake("1 10:54:55")).isEmpty)
+        // Again within the hour, something may be wrong.
+        XCTAssertEqual(instant(sleep("1 10:54:17"), wake("1 10:54:55"), sleep("1 11:10:00"), wake("1 11:10:05")).map(\.sleeps.count), [2])
+        // Told to sleep, but woken at once.
+        XCTAssertEqual(instant(sleep("1 10:54:17", "Software Sleep pid=186"), wake("1 10:54:20")).count, 1)
+    }
+
     // MARK: Cards and reports
 
     func testExampleShowsEveryKindOfCard() {

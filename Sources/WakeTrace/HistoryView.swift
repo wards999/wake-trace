@@ -197,14 +197,16 @@ struct HistoryView: View {
     private var counts: String {
         let events = model.history.events.filter { period?.summary.contains($0.date) ?? true }
         func count(_ kind: EventKind) -> Int { events.filter { $0.kind == kind }.count }
-        return "\(count(.sleep)) sleeps · \(count(.darkWake)) background wakes · \(count(.fullWake)) full wakes"
+        // Going back to sleep after a background wake is the same sleep, as on the other pages.
+        let sleeps = model.nights.filter { period?.summary.contains($0.start) ?? true }.count
+        return "\(sleeps) \(sleeps == 1 ? "sleep" : "sleeps") · \(count(.darkWake)) background wakes · \(count(.fullWake)) full wakes"
     }
 
     /// How long it stayed that way: "asleep 1h 28m" or "awake 45s".
     private static func duration(of event: SleepEvent) -> String {
         guard let seconds = event.duration else { return "–" }
         let state = event.kind == .sleep ? "asleep " : event.isWake ? "awake " : ""
-        return state + Duration.seconds(seconds).formatted(.units(allowed: [.days, .hours, .minutes, .seconds], width: .narrow, maximumUnitCount: 2))
+        return state + ReportWriter.exactDuration(seconds)
     }
 }
 

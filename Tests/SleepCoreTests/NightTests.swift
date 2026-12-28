@@ -78,6 +78,22 @@ final class NightTests: XCTestCase {
         XCTAssertTrue(RepeatCause.find(in: []).isEmpty)
     }
 
+    func testRoutineUpkeepIsNotAnOffender() throws {
+        func upkeep(minutes: Int) throws -> RepeatCause {
+            let lines = (1...3).flatMap { day in [
+                "2026-03-0\(day) 01:00:00 +0000 Sleep               \tEntering Sleep state due to 'Idle Sleep' Using AC",
+                "2026-03-0\(day) 02:00:00 +0000 DarkWake            \tDarkWake from Deep Idle [CDN] : due to rtc/Maintenance Using AC \(minutes * 60) secs",
+                "2026-03-0\(day) 02:\(minutes < 10 ? "0" : "")\(minutes):00 +0000 Sleep               \tEntering Sleep state due to 'Maintenance Sleep' Using AC",
+                "2026-03-0\(day) 08:00:00 +0000 Wake                \tWake from Deep Idle [CDNVA] : due to HID Activity Using AC",
+            ] }
+            let nights = NightBuilder.nights(in: HistoryBuilder.build(from: lines.joined(separator: "\n")))
+            return try XCTUnwrap(RepeatCause.find(in: nights).first)
+        }
+        let short = try upkeep(minutes: 1), long = try upkeep(minutes: 20)
+        XCTAssertEqual([short.isRoutine, short.isRepeatOffender], [true, false])
+        XCTAssertEqual([long.isRoutine, long.isRepeatOffender], [false, true])
+    }
+
     func testAdviceOnlyQuotesSettingsItWasGiven() {
         let on = PowerProfile(source: "Battery Power", settings: [PowerSetting(key: "womp", value: "1")])
         let off = PowerProfile(source: "Battery Power", settings: [PowerSetting(key: "womp", value: "0")])
@@ -183,6 +199,7 @@ final class NightTests: XCTestCase {
     }
 
     func testDurations() {
+        XCTAssertEqual([8, 60, 1211, 3599, 3600, 3652, 6720].map(ReportWriter.exactDuration), ["8s", "1m", "20m 11s", "59m 59s", "1h", "1h", "1h 52m"])
         XCTAssertEqual(ReportWriter.duration(0), "0s")
         XCTAssertEqual(ReportWriter.duration(59), "59s")
         XCTAssertEqual(ReportWriter.duration(3600), "1h")

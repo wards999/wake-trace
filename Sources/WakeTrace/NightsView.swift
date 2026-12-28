@@ -46,7 +46,7 @@ struct NightsView: View {
     private var cards: [SleepCard] { model.cards.reversed() }
     /// Short sleeps not already shown on a "Woke straight away" card.
     private var hiddenCount: Int {
-        model.showsShortSleeps ? 0 : model.nights.filter { $0.isShort && !$0.wokeStraightAway }.count
+        model.showsShortSleeps ? 0 : model.nights.filter(\.isShort).count - model.instantWakes.map(\.sleeps.count).reduce(0, +)
     }
 
     var body: some View {
@@ -393,6 +393,9 @@ struct RepeatsView: View {
                                 if item.isRepeatOffender {
                                     Badge("Repeat offender", .orange)
                                         .help("Seen in at least three sleeps, and in at least half of them.")
+                                } else if item.isRoutine {
+                                    Badge("Normal", .green)
+                                        .help("macOS's own upkeep. It took under five minutes a sleep, so there is nothing to fix.")
                                 }
                             }
                             Text(item.tally.cause.explanation).foregroundStyle(.secondary)
