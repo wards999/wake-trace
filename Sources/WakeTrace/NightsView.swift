@@ -49,7 +49,7 @@ struct NightsView: View {
             if let health = model.health {
                 HealthBanner(health: health) { model.show($0) }
                     .padding(12)
-                    .background(health.level.color.opacity(0.12))
+                    .background(health.level.color.opacity(0.12), ignoresSafeAreaEdges: []) // Or it shows behind the sidebar.
                 Divider()
             }
             if hasRoomForWeek, model.historyError == nil {

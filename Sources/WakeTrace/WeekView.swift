@@ -119,7 +119,10 @@ private struct WeekBars: View {
                 .frame(height: height)
                 hours
             }
-            column(days.map { ReportWriter.duration($0.secondsAwake) }, alignment: .trailing)
+            VStack(alignment: .trailing, spacing: 2) {
+                column(days.map(Self.awake), alignment: .trailing)
+                Text("awake").font(.caption2)
+            }
                 .foregroundStyle(.secondary)
                 .help("Time awake that day")
         }
@@ -127,7 +130,12 @@ private struct WeekBars: View {
         .monospacedDigit()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Time awake each day")
-        .accessibilityValue(days.map { "\($0.id.formatted(.dateTime.weekday(.wide))) \(ReportWriter.duration($0.secondsAwake))" }.joined(separator: ", "))
+        .accessibilityValue(days.map { "\($0.id.formatted(.dateTime.weekday(.wide))) \(Self.awake($0))" }.joined(separator: ", "))
+    }
+
+    /// To the minute, so a day spent asleep is "0m".
+    private static func awake(_ day: DayTimeline) -> String {
+        day.secondsAwake < 60 ? "0m" : ReportWriter.duration(day.secondsAwake)
     }
 
     private func column(_ texts: [String], alignment: HorizontalAlignment) -> some View {
