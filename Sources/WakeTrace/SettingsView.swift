@@ -119,10 +119,10 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Backup")
                     Text(backupText(changes.count)).font(.caption).foregroundStyle(.secondary)
-                    if let error = model.backupError { Text(error).font(.caption).foregroundStyle(.orange) }
+                    if let error = model.backupError { WarningLabel(error).font(.caption) }
                     if model.backup?.smartPowerNapWasOn == true, model.smartPowerNapOff {
-                        Text("Smart Power Nap was on then. Use Restore, under While asleep, to turn it back on.")
-                            .font(.caption).foregroundStyle(.orange)
+                        WarningLabel("Smart Power Nap was on then. Use Restore, under While asleep, to turn it back on.")
+                            .font(.caption)
                     }
                 }
                 Spacer()
@@ -156,7 +156,7 @@ struct SettingsView: View {
                     Text("Open at login")
                     Text("Starts in the menu bar without opening this window.")
                         .font(.caption).foregroundStyle(.secondary)
-                    if let problem = model.loginItem.problem { Text(problem).font(.caption).foregroundStyle(.orange) }
+                    if let problem = model.loginItem.problem { WarningLabel(problem).font(.caption) }
                 }
                 Spacer()
                 if model.loginItem.needsApproval {
@@ -288,7 +288,7 @@ private struct SettingControl: View {
         VStack(alignment: .leading, spacing: 3) {
             control.labelsHidden().accessibilityLabel(label)
             if model.pending[id] != nil {
-                Text("Currently \(display(current))").font(.caption).foregroundStyle(.orange)
+                Text("Currently \(display(current))").font(.caption.weight(.semibold))
             } else if let undo = model.undoChanges.first(where: { $0.id == id }) {
                 Button("Undo to \(display(undo.to))") { model.want(id, undo.to) }
                     .buttonStyle(.link).font(.caption)
@@ -351,9 +351,8 @@ private struct WhileAsleepView: View {
                 toggles("Turn Wi-Fi off during sleep", $actions.wifiOff).disabled(!actions.hasWifi)
             }
             if !model.scopesNeedingWifiOff.isEmpty {
-                Label("Power Nap (wake for maintenance) is off \(model.scopesNeedingWifiOff.map(\.title).formatted()). On some Apple Silicon Macs that causes constant waking unless Wi-Fi is off during sleep too.",
-                      systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.orange).font(.callout)
+                WarningLabel("Power Nap (wake for maintenance) is off \(model.scopesNeedingWifiOff.map(\.title).formatted()). On some Apple Silicon Macs that causes constant waking unless Wi-Fi is off during sleep too.")
+                    .font(.callout)
             }
             row(SettingIcon(Image(nsImage: NSImage(named: NSImage.bluetoothTemplateName) ?? NSImage()), .blue), "Turn Bluetooth off during sleep",
                 actions.hasBluetooth

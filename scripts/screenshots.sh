@@ -215,6 +215,9 @@ for day in range(7):
     now += timedelta(hours=2 + day % 2); level -= 6 + 4 * (day % 2)
 LOG
 shoot long-sleep --args -log "$PWD/build/quiet.log" -card night
+shoot week-pointed --args -log "$PWD/build/quiet.log" -card night -pointAtWeek 0.3
+shoot week-dark --args -log "$PWD/build/quiet.log" -card night -dark YES -pointAtWeek 0.7
+shoot history-dark --args -example YES -section history -dark YES
 shoot repeat-quiet --args -log "$PWD/build/quiet.log" -section repeat
 shoot history-quiet --args -log "$PWD/build/quiet.log" -section history
 shoot battery-quiet --args -log "$PWD/build/quiet.log" -section battery

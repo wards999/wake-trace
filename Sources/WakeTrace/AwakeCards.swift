@@ -15,7 +15,7 @@ struct Badge: View {
         Text(text)
             .font(.caption.weight(.semibold))
             .padding(.horizontal, 8).padding(.vertical, 2)
-            .background(color.opacity(0.2), in: .capsule)
+            .background(color.opacity(0.28), in: .capsule)
     }
 }
 
@@ -39,7 +39,7 @@ struct AwakeCard: View {
             HStack {
                 Text(period.title).font(.headline)
                 Spacer()
-                Badge("Didn't sleep", .red)
+                Badge("Didn't sleep", Palette.problem)
             }
             Label(period.timeRange, systemImage: "cup.and.saucer").foregroundStyle(.secondary)
             Text("Awake for \(ReportWriter.duration(period.seconds)) with the screen off")
@@ -56,7 +56,7 @@ struct InstantCard: View {
             HStack {
                 Text(day(wakes.start)).font(.headline)
                 Spacer()
-                Badge("Woke straight away", .orange)
+                Badge("Woke straight away", Palette.attention)
             }
             Label(wakes.sleeps.count == 1 ? time(wakes.start) : TimeSpan(wakes.start, wakes.end).times, systemImage: "bolt")
                 .foregroundStyle(.secondary)
@@ -76,7 +76,7 @@ struct AwakeDetail: View {
     let openSettings: () -> Void
 
     var body: some View {
-        Page(title: period.title, badge: Badge("Didn't sleep", .red)) {
+        Page(title: period.title, badge: Badge("Didn't sleep", Palette.problem)) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(period.timeRange) (\(ReportWriter.duration(period.seconds)))")
                 Text("The screen was off, but the Mac stayed awake.")
@@ -119,7 +119,7 @@ struct InstantDetail: View {
     let changes: [SettingsDiary.Note]
 
     var body: some View {
-        Page(title: day(wakes.start), badge: Badge("Woke straight away", .orange)) {
+        Page(title: day(wakes.start), badge: Badge("Woke straight away", Palette.attention)) {
             Text("The Mac went to sleep, then woke fully within a minute.")
             VStack(alignment: .leading, spacing: 8) {
                 Text("What woke it").font(.headline)

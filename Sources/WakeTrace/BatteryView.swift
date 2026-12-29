@@ -55,14 +55,14 @@ private struct Tiles: View {
     var body: some View {
         HStack(spacing: 12) {
             tile("Asleep", "moon.zzz.fill", rate(use.asleepPerHour),
-                 use.sleeps == 0 ? "No sleep of an hour or more on battery"
+                 color: Palette.asleep, use.sleeps == 0 ? "No sleep of an hour or more on battery"
                     : "\(use.percentLostAsleep)% lost over \(use.sleeps) \(use.sleeps == 1 ? "sleep" : "sleeps")") {
-                if let rating = use.asleepPerHour.map(DrainRating.init(percentPerHour:)) {
+                if let rating = use.asleepPerHour.map(DrainRating.init(percentPerHour:)), rating != .low {
                     Badge("\(rating.rawValue) drain", rating.color).help(DrainRating.explanation)
                 }
             }
-            tile("Awake", "sun.max.fill", rate(use.awakePerHour), use.awakePerHour == nil ? "Under an hour of use on battery recorded" : "Average while in use on battery") { EmptyView() }
-            tile("From a full charge", "battery.100percent", lasts, "Asleep at this rate, as an estimate") { EmptyView() }
+            tile("Awake", "sun.max.fill", rate(use.awakePerHour), color: Palette.awake, use.awakePerHour == nil ? "Under an hour of use on battery recorded" : "Average while in use on battery") { EmptyView() }
+            tile("From a full charge", "battery.100percent", lasts, color: Palette.battery, "Asleep at this rate, as an estimate") { EmptyView() }
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -79,11 +79,11 @@ private struct Tiles: View {
         } ?? "–"
     }
 
-    private func tile(_ title: String, _ icon: String, _ value: String, _ detail: String,
+    private func tile(_ title: String, _ icon: String, _ value: String, color: Color, _ detail: String,
                       @ViewBuilder badge: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Label(title, systemImage: icon).font(.callout).foregroundStyle(.secondary)
+                Label { Text(title).foregroundStyle(.secondary) } icon: { Image(systemName: icon).foregroundStyle(color) }.font(.callout)
                 Spacer(minLength: 4)
                 badge()
             }
@@ -92,7 +92,7 @@ private struct Tiles: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 12))
+        .background(color.opacity(0.14), in: .rect(cornerRadius: 12))
         .accessibilityElement(children: .combine)
     }
 }
@@ -109,7 +109,7 @@ private struct LevelChart: View {
                 ForEach(days) { day in
                     RectangleMark(xStart: .value("Start", max(day.id, span.lowerBound)), xEnd: .value("End", min(day.end, span.upperBound)),
                                   yStart: .value("Bottom", 0), yEnd: .value("Top", 100))
-                        .foregroundStyle(day.id == here?.id ? Color.blue.opacity(0.14) : Color.gray.opacity(isBanded(day) ? 0.13 : 0))
+                        .foregroundStyle(day.id == here?.id ? Palette.asleep.opacity(0.14) : Color.gray.opacity(isBanded(day) ? 0.13 : 0))
                         .accessibilityHidden(true)
                 }
                 ForEach(stretches) { line($0) }
@@ -128,12 +128,13 @@ private struct LevelChart: View {
             })
             .frame(height: 210)
         } legend: {
-            Key("On battery") { Capsule().fill(.blue).frame(width: 16, height: 2.5) }
+            Key("Asleep") { Capsule().fill(Palette.asleep).frame(width: 16, height: 3) }
+            Key("Awake") { Capsule().fill(Palette.awake).frame(width: 16, height: 3) }
             Key("Plugged in or charged") {
-                Line().stroke(.gray, style: StrokeStyle(lineWidth: 2, dash: [3, 3])).frame(width: 16, height: 2)
+                Line().stroke(Palette.battery, style: StrokeStyle(lineWidth: 2, dash: [3, 3])).frame(width: 16, height: 2)
             }
             if stretches.contains(where: { $0.kind == .unknown }) {
-                Key("Not recorded") { Capsule().fill(.blue.opacity(0.35)).frame(width: 16, height: 2) }
+                Key("Not recorded") { Capsule().fill(.gray.opacity(0.6)).frame(width: 16, height: 2) }
                     .help("The Mac restarted, or macOS didn't record it waking. The line only joins the levels before and after.")
             }
         }
@@ -144,8 +145,17 @@ private struct LevelChart: View {
         let isCharging = stretch.kind == .charging, isKnown = stretch.kind != .unknown
         ForEach([(stretch.start, stretch.from), (stretch.end, stretch.to)], id: \.0) { date, level in
             LineMark(x: .value("Time", date), y: .value("Battery", level), series: .value("Stretch", stretch.id))
-                .foregroundStyle(isCharging ? Color.gray : Color.blue.opacity(isKnown ? 1 : 0.35))
-                .lineStyle(StrokeStyle(lineWidth: isCharging || !isKnown ? 1.5 : 2.5, lineCap: .round, dash: isCharging ? [3, 4] : []))
+                .foregroundStyle(color(of: stretch))
+                .lineStyle(StrokeStyle(lineWidth: isCharging ? 2 : isKnown ? 3 : 1.5, lineCap: .round, dash: isCharging ? [3, 4] : []))
+        }
+    }
+
+    private func color(of stretch: BatteryStretch) -> Color {
+        switch stretch.kind {
+        case .asleep: Palette.asleep
+        case .awake: Palette.awake
+        case .charging: Palette.battery
+        case .unknown: .gray.opacity(0.6)
         }
     }
 
@@ -293,7 +303,7 @@ private struct LossChart: View {
     }
 }
 
-/// The battery through one sleep, with a tick for each background wake.
+/// The battery through one sleep, with any long background wakes picked out.
 struct NightBatteryChart: View {
     let night: Night
     @State private var pointed: Date?
@@ -323,24 +333,23 @@ struct NightBatteryChart: View {
     var body: some View {
         let levels = levels
         let scale = Self.scale(levels)
-        let tick = Double(scale.upperBound - scale.lowerBound) * 0.07
         ChartCard(title: "Battery while asleep", readout: readout, hint: "Point at the chart to see each wake") {
             Chart {
-                ForEach(night.backgroundWakes) { wake in
-                    RuleMark(x: .value("Wake", wake.date),
-                             yStart: .value("Bottom", Double(scale.lowerBound)), yEnd: .value("Top", Double(scale.lowerBound) + tick))
-                        .foregroundStyle((wake.duration ?? 0) >= Night.longWake ? Color.orange : Color.gray)
-                        .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
+                // A mark for every wake was a fence of thin lines. Pointing still names each one.
+                ForEach(night.longWakes) { wake in
+                    RectangleMark(xStart: .value("Wake", wake.date), xEnd: .value("Asleep", wake.date.addingTimeInterval(Double(wake.duration ?? 0))),
+                                  yStart: .value("Bottom", Double(scale.lowerBound)), yEnd: .value("Top", Double(scale.upperBound)))
+                        .foregroundStyle(Palette.attention.opacity(0.35))
                         .accessibilityLabel(wake.cause.title)
                 }
                 ForEach(levels) { level in
                     LineMark(x: .value("Time", level.date), y: .value("Battery", Double(level.charge)))
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(Palette.asleep)
                         .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                 }
                 ForEach([levels.first, levels.last].compactMap { $0 }) { level in
                     PointMark(x: .value("Time", level.date), y: .value("Battery", Double(level.charge)))
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(Palette.asleep)
                         .symbolSize(60)
                         .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
                             Text("\(level.charge)%").font(.caption.weight(.semibold))
@@ -367,11 +376,8 @@ struct NightBatteryChart: View {
             .pointing(at: $pointed)
             .frame(height: 160)
         } legend: {
-            if !night.backgroundWakes.isEmpty {
-                Key("Background wake") { Capsule().fill(.gray).frame(width: 2.5, height: 10) }
-            }
             if !night.longWakes.isEmpty {
-                Key("15 minutes or longer") { Capsule().fill(.orange).frame(width: 2.5, height: 10) }
+                Key("Awake for 15 minutes or longer") { RoundedRectangle(cornerRadius: 2).fill(Palette.attention.opacity(0.5)).frame(width: 10, height: 10) }
             }
         }
     }

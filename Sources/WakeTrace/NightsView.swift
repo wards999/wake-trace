@@ -1,16 +1,6 @@
 import SwiftUI
 import SleepCore
 
-extension DrainRating {
-    var color: Color {
-        switch self {
-        case .low: .green
-        case .medium: .orange
-        case .high: .red
-        }
-    }
-}
-
 extension Night {
     var span: TimeSpan { TimeSpan(start, end) }
     var title: String { span.days() }
@@ -41,6 +31,8 @@ struct LogStateView<Content: View>: View {
 struct NightsView: View {
     @Bindable var model: AppModel
     @State private var report: ReportRequest?
+    /// In a short window the sleeps need the space more than the week does.
+    @State private var hasRoomForWeek = true
 
     /// Newest first.
     private var cards: [SleepCard] { model.cards.reversed() }
@@ -55,8 +47,22 @@ struct NightsView: View {
         let selected = cards.first { $0.id == model.selectedCard } ?? cards.first
         VStack(spacing: 0) {
             if let health = model.health {
-                HealthBanner(health: health) { model.show($0) }.padding(12)
+                HealthBanner(health: health) { model.show($0) }
+                    .padding(12)
+                    .background(health.level.color.opacity(0.12))
                 Divider()
+            }
+            if hasRoomForWeek, model.historyError == nil {
+                let days = DayTimeline.week(history: model.history, nights: model.nights, now: model.source == .thisMac ? Date() : nil)
+                if !days.isEmpty {
+                    WeekView(days: days, nights: model.nights, latest: model.visibleNights.last) { date in
+                        let sleeps = cards.filter { $0.start <= date }
+                        // Newest first, so this is the sleep then, or the one before.
+                        if let card = sleeps.first ?? cards.last { model.selectedCard = card.id }
+                    }
+                    .zIndex(1) // Its box can reach over the sleeps.
+                    Divider()
+                }
             }
             LogStateView(model: model, isEmpty: cards.isEmpty,
                          emptyText: hiddenCount > 0
@@ -108,6 +114,7 @@ struct NightsView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
         }
+        .onGeometryChange(for: Bool.self) { $0.size.height >= 560 } action: { hasRoomForWeek = $0 }
         .navigationTitle("Sleep")
         .navigationSubtitle(model.source.label)
         .toolbar {
@@ -128,7 +135,7 @@ struct NightsView: View {
     }
 }
 
-/// One line for each night over a year old.
+/// One line for each sleep over a year old.
 private struct OlderNights: View {
     let nights: [OldNight]
 
@@ -156,6 +163,14 @@ private struct CardLabel: View {
     /// How many settings changed since the card before.
     let changes: Int
 
+    private var needsAttention: Bool {
+        switch card {
+        case .night(let night): night.rating == .high
+        case .awake: true
+        case .instant: false
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             switch card {
@@ -165,13 +180,16 @@ private struct CardLabel: View {
             }
             if changes > 0 {
                 Label(changes == 1 ? "1 setting changed before this" : "\(changes) settings changed before this", systemImage: "slider.horizontal.3")
-                    .font(.callout).foregroundStyle(.blue)
+                    .font(.callout).foregroundStyle(.secondary)
             }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(isSelected ? AnyShapeStyle(.tint.opacity(0.15)) : AnyShapeStyle(.quaternary.opacity(0.4)),
-                    in: .rect(cornerRadius: 10))
+        .background(needsAttention ? AnyShapeStyle(Palette.problem.opacity(0.12)) : isSelected ? AnyShapeStyle(Palette.asleep.opacity(0.1))
+                        : AnyShapeStyle(.quaternary.opacity(0.4)), in: .rect(cornerRadius: 10))
+        .overlay {
+            if isSelected { RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.asleep, lineWidth: 2) }
+        }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -195,7 +213,7 @@ private struct NightCard: View {
             BatteryBar(night: night)
             Text(NightText.battery(night))
             ForEach(night.warnings, id: \.self) {
-                Label($0.rawValue, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                WarningLabel($0.rawValue)
             }
             if let verdict {
                 Label(verdict, systemImage: verdict.hasPrefix("More") ? "arrow.up.right" : "arrow.down.right")
@@ -227,13 +245,14 @@ private struct RatingBadge: View {
     let night: Night
 
     var body: some View {
-        if let rating = night.rating {
+        // A badge on every sleep would soon be ignored.
+        if let rating = night.rating, rating != .low {
             Badge("\(rating.rawValue) drain", rating.color).help(DrainRating.explanation)
         }
     }
 }
 
-/// Battery left on waking, with the part lost overnight picked out.
+/// Battery left on waking, with the part lost during the sleep in a paler shade.
 private struct BatteryBar: View {
     let night: Night
 
@@ -242,9 +261,9 @@ private struct BatteryBar: View {
             GeometryReader { space in
                 ZStack(alignment: .leading) {
                     Capsule().fill(.quaternary)
-                    Capsule().fill((night.rating?.color ?? .gray).opacity(0.7))
+                    Capsule().fill((night.rating?.color ?? Palette.battery).opacity(0.4))
                         .frame(width: space.size.width * Double(from) / 100)
-                    Capsule().fill(Color(nsColor: .systemGray))
+                    Capsule().fill(night.rating?.color ?? Palette.battery)
                         .frame(width: space.size.width * Double(to) / 100)
                 }
             }
@@ -278,7 +297,7 @@ private struct NightDetail: View {
                 if !night.warnings.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(night.warnings, id: \.self) {
-                            Label($0.rawValue, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                            WarningLabel($0.rawValue)
                         }
                     }
                 }
@@ -292,7 +311,8 @@ private struct NightDetail: View {
                 if !night.causes.isEmpty {
                     group("What woke it") {
                         ForEach(night.causes) { tally in
-                            HStack(alignment: .firstTextBaseline) {
+                            HStack(alignment: .top, spacing: 10) {
+                                IconTile(tally.cause.category.icon, tally.cause.category.color)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(tally.cause.title)
                                     Text(tally.cause.explanation).font(.caption).foregroundStyle(.secondary)
@@ -329,7 +349,7 @@ private struct NightDetail: View {
                                 Text(wake.cause.title)
                                 Spacer()
                                 Text(wake.duration.map(ReportWriter.duration) ?? "–")
-                                    .foregroundStyle((wake.duration ?? 0) >= Night.longWake ? Color.orange : Color.secondary)
+                                    .fontWeight((wake.duration ?? 0) >= Night.longWake ? .semibold : .regular)
                                 Text(wake.charge.map { "\($0)%" } ?? "–").frame(width: 48, alignment: .trailing)
                             }
                             .help(wake.rawMessage)
@@ -386,15 +406,16 @@ struct RepeatsView: View {
             LogStateView(model: model, isEmpty: causes.isEmpty,
                          emptyText: "No background wakes were found in this period.") {
                 List(causes) { item in
-                    HStack(alignment: .firstTextBaseline) {
+                    HStack(alignment: .top, spacing: 12) {
+                        IconTile(item.tally.cause.category.icon, item.tally.cause.category.color, size: 32)
                         VStack(alignment: .leading, spacing: 3) {
                             HStack {
                                 Text(item.tally.cause.title).font(.headline)
                                 if item.isRepeatOffender {
-                                    Badge("Repeat offender", .orange)
+                                    Badge("Repeat offender", Palette.attention)
                                         .help("Seen in at least three sleeps, and in at least half of them.")
                                 } else if item.isRoutine {
-                                    Badge("Normal", .green)
+                                    Badge("Normal", Palette.battery)
                                         .help("macOS's own upkeep. It took under five minutes a sleep, so there is nothing to fix.")
                                 }
                             }

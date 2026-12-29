@@ -30,7 +30,7 @@ public enum Advice {
             add("Constant waking",
                 "The Mac woke again and again, often only seconds apart. "
                 + (isOff ? "Power Nap (wake for maintenance) is off now for this power source, which can cause this on Apple Silicon. Turn it back on, or turn Wi-Fi off during sleep in Settings."
-                   : "Check that Power Nap (wake for maintenance) is on, then try a night with Wi-Fi or Bluetooth off during sleep."),
+                   : "Check that Power Nap (wake for maintenance) is on, then try turning Wi-Fi or Bluetooth off during sleep."),
                 fix: isOff ? profile.flatMap { SettingScope(rawValue: $0.source) }.map { SettingChange(SettingID($0, "powernap"), from: "0", to: "1") } : nil)
         }
         if night.gotTooHot {
@@ -64,7 +64,7 @@ public enum Advice {
                 }
             case .bluetooth:
                 add("Bluetooth devices",
-                    "Try a night with nearby mice, keyboards and headphones switched off, to see which one is waking the Mac.")
+                    "For the next few sleeps, try switching off nearby mice, keyboards and headphones, to see which one is waking the Mac.")
             case .powerNap:
                 add("Background updates",
                     (tally.bookedBy.isEmpty ? "macOS chose to do background work."
@@ -73,7 +73,7 @@ public enum Advice {
                     fix: turnOff("powernap"))
             case .power:
                 add("Charger and USB devices",
-                    "A loose cable, a dock or a USB device can wake the Mac. Try a night with them unplugged.")
+                    "A loose cable, a dock or a USB device can wake the Mac. Try unplugging them for the next few sleeps.")
             case .timer where tally.wakes > 12:
                 add("Many timed wakes",
                     "A few during a long sleep are normal. Check the Scheduled page for anything you don't recognise.")

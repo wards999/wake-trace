@@ -14,14 +14,14 @@ extension HealthCheck.Level {
     var color: Color {
         switch self {
         case .unknown: .gray
-        case .normal: .green
-        case .look: .orange
-        case .wrong: .red
+        case .normal: Palette.battery
+        case .look: Palette.attention
+        case .wrong: Palette.problem
         }
     }
 }
 
-/// The verdict, with a way to the night that explains it.
+/// The verdict, with a way to the sleep that explains it.
 struct HealthBanner: View {
     let health: HealthCheck
     /// For the menu bar panel, which is narrow.

@@ -30,7 +30,7 @@ struct ChangesSheet: View {
                             Text(entry.note.when).font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        if entry.madeHere { Badge("Wake Trace", .indigo) } else { Badge("Something else", .orange) }
+                        if entry.madeHere { Badge("Wake Trace", .indigo) } else { Badge("Something else", .gray) }
                     }
                     .padding(.vertical, 2)
                     .textSelection(.enabled)

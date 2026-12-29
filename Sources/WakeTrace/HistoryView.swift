@@ -10,6 +10,8 @@ struct HistoryView: View {
     @State private var category: CauseCategory?
     @State private var search = ""
     @State private var selection: SleepEvent.ID?
+    /// Runs of background wakes shown in full.
+    @State private var opened: Set<Int> = []
 
     enum Layout: String, CaseIterable, Identifiable {
         case events = "Events", weeks = "Weeks", months = "Months"
@@ -43,9 +45,12 @@ struct HistoryView: View {
 
     /// Newest first.
     private var events: [SleepEvent] {
-        let newestFirst: [SleepEvent] = model.history.events.reversed()
+        let newestFirst: [SleepEvent] = HistoryDay.listed(model.history.events).reversed()
         return newestFirst.filter { period?.summary.contains($0.date) ?? true }.filter(matches)
     }
+
+    /// Someone looking for something wants to see all of it.
+    private var isFiltered: Bool { show != .all || category != nil || !search.isEmpty }
 
     private func matches(_ event: SleepEvent) -> Bool {
         guard show.includes(event) else { return false }
@@ -69,7 +74,9 @@ struct HistoryView: View {
         .navigationTitle("History")
         .navigationSubtitle(model.source.label)
         .searchable(text: $search, prompt: "Search causes")
-        .onChange(of: model.source) { (selection, period) = (nil, nil) }
+        .onChange(of: model.source) { (selection, period, opened) = (nil, nil, []) }
+        // Reading the log again can number the events differently.
+        .onChange(of: model.history.events.first?.date) { (selection, opened) = (nil, []) }
         // The summary can't be searched, so show what was found.
         .onChange(of: search) { if !search.isEmpty { layout = .events } }
         #if SCREENSHOTS
@@ -123,12 +130,13 @@ struct HistoryView: View {
     }
 
     private var content: some View {
-        VStack(spacing: 0) {
+        let events = events
+        return VStack(spacing: 0) {
             LogStateView(model: model, isEmpty: events.isEmpty,
                          emptyText: model.history.events.isEmpty
                             ? "The log had no sleep history in it. Try again after the Mac has slept, or open the example."
                             : "Nothing matches. Change the filters or clear the search.") {
-                table
+                list(HistoryDay.list(events, folding: !isFiltered, opened: opened))
                 if let id = selection, let event = events.first(where: { $0.id == id }) {
                     Divider()
                     EventDetail(event: event)
@@ -164,19 +172,49 @@ struct HistoryView: View {
         .padding(12)
     }
 
-    private var table: some View {
-        Table(events, selection: $selection) {
-            TableColumn("Time") { Text($0.date.formatted(date: .abbreviated, time: .standard)) }
-                .width(min: 180, ideal: 205)
-            TableColumn("Event") { Text($0.title) }.width(min: 125, ideal: 135)
-            TableColumn("Cause") { Text($0.cause.title) }.width(min: 160, ideal: 215)
-            TableColumn("Type") { Text($0.cause.category.rawValue) }.width(min: 80, ideal: 125)
-            TableColumn("Then") { Text(Self.duration(of: $0)) }.width(min: 100, ideal: 115)
-            TableColumn("Battery") { event in
-                Text(event.charge.map { "\($0)%" + (event.powerSource == "AC" ? " (mains)" : "") } ?? "–")
+    private func list(_ days: [HistoryDay]) -> some View {
+        let nights = Dictionary(model.nights.map { ($0.id, $0) }) { first, _ in first }
+        return List(selection: $selection) {
+            ForEach(days) { day in
+                SwiftUI.Section {
+                    ForEach(day.entries) { entry in
+                        switch entry {
+                        case .event(let event): EventRow(event: event, then: then(event, nights[event.id])).tag(event.id)
+                        case .more(let run, let count, let isOpen): more(day, run: run, count: count, isOpen: isOpen)
+                        }
+                    }
+                } header: {
+                    Text(day.id.formatted(.dateTime.weekday(.wide).day().month(.wide).year()))
+                        .font(.headline).foregroundStyle(.primary)
+                }
             }
-            .width(min: 80, ideal: 100)
         }
+    }
+
+    private func more(_ day: HistoryDay, run: Int, count: Int, isOpen: Bool) -> some View {
+        HStack(spacing: 12) {
+            if day.isOnlyBackground, !isOpen {
+                let isAsleepAllDay = model.nights.contains { $0.start <= day.id && ($0.events.last?.date ?? $0.start) >= day.end }
+                IconTile("moon.zzz.fill", Palette.asleep)
+                if isAsleepAllDay { Text("Asleep all day").fontWeight(.medium) }
+            }
+            Button(isOpen ? "Show Fewer" : "Show \(count) \(day.isOnlyBackground ? "" : "More ")Background Wakes") {
+                if isOpen { opened.remove(run) } else { opened.insert(run) }
+            }
+            .buttonStyle(.link)
+        }
+        .padding(.vertical, 3)
+        .selectionDisabled()
+    }
+
+    /// What came next: "asleep 49h 47m" or "awake 8s".
+    private func then(_ event: SleepEvent, _ night: Night?) -> String {
+        if event.kind == .sleep {
+            // The whole sleep, not just the part before its first background wake.
+            if let night { return night.hours.map { "asleep " + ReportWriter.duration(Int($0 * 3600)) } ?? "" }
+            return event.duration.map { "asleep " + ReportWriter.exactDuration($0) } ?? ""
+        }
+        return event.isWake ? event.duration.map { "awake " + ReportWriter.exactDuration($0) } ?? "" : ""
     }
 
     private var footer: some View {
@@ -201,12 +239,46 @@ struct HistoryView: View {
         let sleeps = model.nights.filter { period?.summary.contains($0.start) ?? true }.count
         return "\(sleeps) \(sleeps == 1 ? "sleep" : "sleeps") · \(count(.darkWake)) background wakes · \(count(.fullWake)) full wakes"
     }
+}
 
-    /// How long it stayed that way: "asleep 1h 28m" or "awake 45s".
-    private static func duration(of event: SleepEvent) -> String {
-        guard let seconds = event.duration else { return "–" }
-        let state = event.kind == .sleep ? "asleep " : event.isWake ? "awake " : ""
-        return state + ReportWriter.exactDuration(seconds)
+private struct EventRow: View {
+    let event: SleepEvent
+    let then: String
+
+    private var tile: IconTile {
+        switch event.kind {
+        case .sleep: IconTile("moon.zzz.fill", Palette.asleep)
+        case .fullWake: IconTile("sun.max.fill", Palette.awake)
+        case .darkWake: IconTile(event.cause.category == .user ? "bolt.fill" : event.cause.category.icon, Palette.mac)
+        case .failure: IconTile("exclamationmark.triangle.fill", Palette.problem)
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            tile
+            Text(event.date.formatted(date: .omitted, time: .shortened))
+                .foregroundStyle(.secondary).frame(width: 66, alignment: .leading)
+            if event.kind == .darkWake {
+                Text(event.cause.title)
+            } else {
+                Text("\(Text(event.title).fontWeight(.semibold))  \(Text(event.cause.title).foregroundStyle(.secondary))")
+            }
+            Spacer(minLength: 8)
+            Text(then)
+                .fontWeight(event.kind == .darkWake && (event.duration ?? 0) >= Night.longWake ? .semibold : .regular)
+                .foregroundStyle(.secondary)
+            Text(event.charge.map { "\($0)%" } ?? "–").frame(width: 42, alignment: .trailing)
+            Image(systemName: "powerplug.fill").font(.caption).foregroundStyle(Palette.battery)
+                .opacity(event.powerSource == "AC" ? 1 : 0)
+                .help("Plugged in")
+                .accessibilityLabel("Plugged in").accessibilityHidden(event.powerSource != "AC")
+        }
+        .lineLimit(1)
+        .monospacedDigit()
+        .padding(.vertical, 3)
+        .help(event.kind == .darkWake ? "Background wake: \(event.cause.explanation)" : event.cause.explanation)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -216,7 +288,11 @@ private struct EventDetail: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Text(event.cause.title).font(.headline)
+                HStack {
+                    Text(event.cause.title).font(.headline)
+                    Spacer()
+                    Text("\(event.title), \(event.date.formatted(date: .abbreviated, time: .standard))").foregroundStyle(.secondary)
+                }
                 Text(event.cause.explanation)
                 if let request = event.request {
                     Text("Booked by \(request.process) (\(request.request))" + (request.info.map { ": \($0)" } ?? ""))

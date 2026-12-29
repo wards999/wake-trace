@@ -6,13 +6,14 @@ macOS manages sleep well by itself, so this is for finding out what is wrong whe
 
 It was called Night Ledger up to version 0.4. Saved history and settings carry over.
 
-**Status: early version 0.6.** It changes a setting only after you review the change and enter your Mac password. It uses the network only when you choose Check for Updates.
+**Status: early version 0.7.** It changes a setting only after you review the change and enter your Mac password. It uses the network only when you choose Check for Updates.
 
 **[Download the newest version](https://github.com/wards999/wake-trace/releases)**, then follow [Install](#install). To take it off again, see [Uninstall](#uninstall).
 
 - One plain verdict on the last seven days recorded, such as "Sleeping normally", with the sleep that explains any problem
+- The last seven days as one bar each, showing when the Mac was asleep, awake or plugged in. Point at a bar for details, or click it to open that sleep
 - A card for each sleep: battery lost, drain rating, background wakes, causes and settings to check
-- A Battery page: the level over the last 7 or 30 days, with details of the day you point at, how fast each sleep used it, and averages asleep and awake. Each sleep has its own chart, with a tick for every background wake
+- A Battery page: the level over the last 7 or 30 days, with details of the day you point at, how fast each sleep used it, and averages asleep and awake. Each sleep has its own chart, which names each background wake as you point at it
 - A "Didn't sleep" card when the screen was off for an hour or more but the Mac stayed awake, naming the apps responsible
 - A "Woke straight away" card when sleep ended by itself within a minute, with what ended it
 - Each sleep compared with your usual, and the sleep settings that changed before it, whoever changed them, so you can see whether a change helped
@@ -20,7 +21,7 @@ It was called Night Ledger up to version 0.4. Saved history and settings carry o
 - Warnings when the Mac got too hot, woke constantly or stayed awake a long time during sleep
 - Repeat causes over time
 - Reports as plain text or Markdown, shown to you before you copy or save them
-- Sleep and wake history with plain-English causes, filters and search, or added up by week or month
+- Sleep and wake history by day, with plain-English causes, filters and search, or added up by week or month
 - What is keeping the Mac or its screen awake now, with a Quit button for apps. It also shows sleep settings that stop the Mac sleeping, and names Internet Sharing
 - Sleep settings for battery and mains, side by side, with switches, a review step and undo back to your own earlier values
 - Experimental, off by default: Wi-Fi and Bluetooth off during sleep (separately for battery and mains), external drives disconnected during sleep, and an unofficial off switch for Smart Power Nap
@@ -29,7 +30,7 @@ It was called Night Ledger up to version 0.4. Saved history and settings carry o
 - Check for Updates, in Settings, the Wake Trace menu and the menu bar item: asks GitHub for the list of releases. If there is a newer one, Update Now downloads it, checks it against the SHA-256 fingerprint GitHub publishes, replaces the app and reopens it. Nothing is checked or installed unless you ask
 - Open a saved log (`pmset -g log > sleep.txt`), or try the example data
 
-The app keeps its own copy of this Mac's sleep history, because macOS normally shows only seven days. It keeps full detail for a year, and one line for each older night. It stays on your Mac, in `~/Library/Application Support/Wake Trace/history.json`. Nights are only added while the app is running or when you open it, so open it at least weekly. Delete that file, and `older-nights.json` beside it, to forget the saved history.
+The app keeps its own copy of this Mac's sleep history, because macOS normally shows only seven days. It keeps full detail for a year, and one line for each older sleep. It stays on your Mac, in `~/Library/Application Support/Wake Trace/history.json`. Sleeps are only added while the app is running or when you open it, so open it at least weekly. Delete that file, and `older-nights.json` beside it, to forget the saved history.
 
 It reads Apple's undocumented `pmset` log, so a macOS update may change what it can understand. Lines it can't place are counted, not hidden.
 
@@ -41,8 +42,8 @@ It reads Apple's undocumented `pmset` log, so a macOS update may change what it 
 4. Open Wake Trace. macOS blocks it the first time, because it isn't notarised by Apple.
 5. Go to **System Settings > Privacy & Security**, scroll down, choose **Open Anyway** and enter your password.
 6. Click the moon in the menu bar, then **Open Wake Trace**.
-7. In **Settings**, turn on **Open at login** so your nights keep being recorded.
-8. Leave the other settings alone for two or three nights, to see what is normal for your Mac. Then change one thing at a time.
+7. In **Settings**, turn on **Open at login** so every sleep keeps being recorded.
+8. Leave the other settings alone for two or three days, to see what is normal for your Mac. Then change one thing at a time.
 
 If you had Night Ledger, move it to the Trash once Wake Trace shows your history. Later versions can install themselves: choose **Check for Updates**.
 

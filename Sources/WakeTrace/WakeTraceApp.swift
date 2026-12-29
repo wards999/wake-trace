@@ -125,7 +125,7 @@ struct WakeTraceApp: App {
         Window("Wake Trace", id: "main") {
             WindowContent(model: model, window: delegate.window)
         }
-        .defaultSize(width: 1080, height: 680)
+        .defaultSize(width: 1120, height: 780)
         .defaultLaunchBehavior(.suppressed) // AppDelegate decides.
         .restorationBehavior(.disabled)
         .commands {
@@ -171,19 +171,19 @@ private struct MenuPanel: View {
                 Divider()
             }
             if let period = model.awakePeriods.last, period.end > model.visibleNights.last?.start ?? .distantPast {
-                row("exclamationmark.triangle", "Didn't sleep",
+                row("exclamationmark.triangle.fill", Palette.problem, "Didn't sleep",
                     ["\(period.title), \(period.timeRange)", period.keptAwakeBy])
             }
             if let night = model.visibleNights.last {
-                row("moon.zzz", model.source == .thisMac ? "Last sleep" : "Last sleep (\(model.source.label))",
+                row("moon.zzz.fill", Palette.asleep, model.source == .thisMac ? "Last sleep" : "Last sleep (\(model.source.label))",
                     [night.timeRange, NightText.battery(night), NightText.wakes(night.backgroundWakes.count)])
             } else {
-                row("moon.zzz", "Last sleep", [model.isLoading ? "Reading the sleep log…" : "None recorded yet"])
+                row("moon.zzz.fill", Palette.asleep, "Last sleep", [model.isLoading ? "Reading the sleep log…" : "None recorded yet"])
             }
             if let wake = model.history.events.last(where: \.isWake) {
-                row("sun.max", "Last wake", [wake.date.formatted(date: .abbreviated, time: .shortened), wake.cause.title])
+                row("sun.max.fill", Palette.awake, "Last wake", [wake.date.formatted(date: .abbreviated, time: .shortened), wake.cause.title])
             }
-            row("cup.and.saucer", "Awake now", awakeLines)
+            row("cup.and.saucer.fill", Palette.awake, "Awake now", awakeLines)
             Button(action: expand) {
                 Label("Open Wake Trace", systemImage: "arrow.up.left.and.arrow.down.right").frame(maxWidth: .infinity)
             }
@@ -224,9 +224,9 @@ private struct MenuPanel: View {
         return lines
     }
 
-    private func row(_ icon: String, _ title: String, _ lines: [String]) -> some View {
+    private func row(_ icon: String, _ color: Color, _ title: String, _ lines: [String]) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: icon).foregroundStyle(.indigo).frame(width: 22).accessibilityHidden(true)
+            IconTile(icon, color, size: 30)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).fontWeight(.medium)
                 ForEach(lines, id: \.self) { Text($0).foregroundStyle(.secondary) }
