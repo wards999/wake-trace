@@ -105,16 +105,22 @@ private struct Chevron: View {
 
 /// Lights up under the pointer, so it is clear that the whole tile can be clicked.
 private struct TileButtonStyle: ButtonStyle {
-    @State private var isPointedAt = false
+    func makeBody(configuration: Configuration) -> some View { Tile(label: configuration.label, isPressed: configuration.isPressed) }
 
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .overlay {
-                RoundedRectangle(cornerRadius: 12).fill(.primary.opacity(configuration.isPressed ? 0.12 : isPointedAt ? 0.06 : 0))
-                    .allowsHitTesting(false)
-            }
-            .contentShape(.rect(cornerRadius: 12))
-            .onHover { isPointedAt = $0 }
+    private struct Tile: View {
+        let label: Configuration.Label
+        let isPressed: Bool
+        @State private var isPointedAt = false
+
+        var body: some View {
+            label
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12).fill(.primary.opacity(isPressed ? 0.12 : isPointedAt ? 0.06 : 0))
+                        .allowsHitTesting(false)
+                }
+                .contentShape(.rect(cornerRadius: 12))
+                .onHover { isPointedAt = $0 }
+        }
     }
 }
 
