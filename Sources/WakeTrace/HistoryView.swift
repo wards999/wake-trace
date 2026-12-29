@@ -86,6 +86,11 @@ struct HistoryView: View {
             showEvents(in: row)
         }
         #endif
+        .onAppear {
+            guard model.wantsBackgroundWakes else { return }
+            model.wantsBackgroundWakes = false
+            (layout, show, category, search, period) = (.events, .background, nil, "", nil)
+        }
         .onChange(of: layout) { if layout != .events { (selection, period) = (nil, nil) } }
     }
 

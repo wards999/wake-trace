@@ -57,6 +57,8 @@ final class AppModel {
     private(set) var backupError: String?
     var isShowingChanges = false
     var showsShortSleeps = false
+    /// Asks History to open on background wakes. It clears this once it has.
+    var wantsBackgroundWakes = false
     /// Nil shows the newest.
     var selectedCard: SleepCard.ID?
     private(set) var archiveWarning: String?
@@ -107,6 +109,9 @@ final class AppModel {
         if options.bool(forKey: "example") { loadExample() } else { loadThisMac() }
         #endif
 
+        #if SCREENSHOTS
+        if options.bool(forKey: "testBackgroundWakes") { showBackgroundWakes() }
+        #endif
         showsAdvanced = options.bool(forKey: "advanced")
         if options.bool(forKey: "checkUpdates") { Task { UpdateChecker.check() } } // Once the app has started.
 
@@ -235,6 +240,11 @@ final class AppModel {
             : ["Kept awake by " + holders.formatted()]
         if neverSleepsByItself { lines.append("Set never to sleep by itself") }
         return lines
+    }
+
+    func showBackgroundWakes() {
+        wantsBackgroundWakes = true
+        section = .history
     }
 
     func show(_ card: SleepCard.ID) {

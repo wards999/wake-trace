@@ -217,6 +217,7 @@ LOG
 shoot long-sleep --args -log "$PWD/build/quiet.log" -section sleep -card night
 shoot week-pointed --args -log "$PWD/build/quiet.log" -section summary -pointAtWeek 0.3
 shoot week-dark --args -log "$PWD/build/quiet.log" -section summary -dark YES -pointAtWeek 0.7
+shoot history-background --args -log "$PWD/build/quiet.log" -testBackgroundWakes YES
 shoot history-dark --args -example YES -section history -dark YES
 shoot repeat-quiet --args -log "$PWD/build/quiet.log" -section repeat
 shoot history-quiet --args -log "$PWD/build/quiet.log" -section history

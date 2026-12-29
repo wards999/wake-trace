@@ -11,7 +11,7 @@ struct SummaryView: View {
                 VStack(spacing: 12) {
                     if let health = model.health { Verdict(health: health) { model.show($0) } }
                     if let latest = model.visibleNights.last {
-                        LatestSleep(night: latest)
+                        LatestSleep(night: latest, model: model)
                     } else {
                         Text("Your sleeps appear here once this Mac has slept for an hour or more. You can also open the example from the folder menu.")
                             .foregroundStyle(.secondary).padding(20)
@@ -59,7 +59,7 @@ struct SummaryView: View {
                     IconTile(icon, color)
                     Text(title).font(.callout).foregroundStyle(.secondary)
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                    Chevron()
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(text).font(.headline)
@@ -73,10 +73,8 @@ struct SummaryView: View {
             .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 12))
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TileButtonStyle())
         .help("Open \(page.rawValue)")
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -99,22 +97,56 @@ private struct Verdict: View {
     }
 }
 
-/// The last sleep in three figures.
+private struct Chevron: View {
+    var body: some View {
+        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+    }
+}
+
+/// Lights up under the pointer, so it is clear that the whole tile can be clicked.
+private struct TileButtonStyle: ButtonStyle {
+    @State private var isPointedAt = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .overlay {
+                RoundedRectangle(cornerRadius: 12).fill(.primary.opacity(configuration.isPressed ? 0.12 : isPointedAt ? 0.06 : 0))
+                    .allowsHitTesting(false)
+            }
+            .contentShape(.rect(cornerRadius: 12))
+            .onHover { isPointedAt = $0 }
+    }
+}
+
+/// The last sleep in three figures. Each opens the page that says more about it.
 private struct LatestSleep: View {
     let night: Night
+    let model: AppModel
 
     var body: some View {
         HStack(spacing: 12) {
-            StatTile(title: "Last sleep", icon: "moon.zzz.fill", color: Palette.asleep,
-                     value: night.hours.map { ReportWriter.duration(Int($0 * 3600)) } ?? "Not recorded", detail: night.timeRange) { EmptyView() }
+            tile("Last sleep", "moon.zzz.fill", Palette.asleep, night.hours.map { ReportWriter.duration(Int($0 * 3600)) } ?? "Not recorded",
+                 night.timeRange, help: "Open this sleep") { model.show(SleepCard.night(night).id) }
             let battery = battery
-            StatTile(title: battery.title, icon: "battery.75percent", color: battery.color, value: battery.value, detail: battery.detail) {
-                RatingBadge(night: night)
-            }
-            StatTile(title: "Background wakes", icon: "bolt.fill", color: Palette.mac, value: "\(night.backgroundWakes.count)",
-                     detail: night.wakesPerHour.map { "\(rate($0)) an hour" } ?? "macOS woke by itself") { EmptyView() }
+            tile(battery.title, "battery.75percent", battery.color, battery.value, battery.detail, showsRating: true,
+                 help: "Open Battery") { model.section = .battery }
+            tile("Background wakes", "bolt.fill", Palette.mac, "\(night.backgroundWakes.count)",
+                 night.wakesPerHour.map { "\(rate($0)) an hour" } ?? "macOS woke by itself",
+                 help: "See each background wake in History") { model.showBackgroundWakes() }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func tile(_ title: String, _ icon: String, _ color: Color, _ value: String, _ detail: String,
+                      showsRating: Bool = false, help: String, open: @escaping () -> Void) -> some View {
+        Button(action: open) {
+            StatTile(title: title, icon: icon, color: color, value: value, detail: detail) {
+                if showsRating { RatingBadge(night: night) }
+                Chevron()
+            }
+        }
+        .buttonStyle(TileButtonStyle())
+        .help(help)
     }
 
     private var battery: (title: String, value: String, detail: String, color: Color) {
