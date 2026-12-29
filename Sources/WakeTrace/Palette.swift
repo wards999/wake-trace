@@ -67,3 +67,30 @@ struct WarningLabel: View {
         }
     }
 }
+
+/// One figure on its own colour.
+struct StatTile<Extra: View>: View {
+    let title: String
+    let icon: String
+    let color: Color
+    let value: String
+    let detail: String
+    /// Shown opposite the title.
+    @ViewBuilder let badge: Extra
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Label { Text(title).foregroundStyle(.secondary) } icon: { Image(systemName: icon).foregroundStyle(color) }.font(.callout)
+                Spacer(minLength: 4)
+                badge
+            }
+            Text(value).font(.title2.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+            Text(detail).font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(color.opacity(0.14), in: .rect(cornerRadius: 12))
+        .accessibilityElement(children: .combine)
+    }
+}

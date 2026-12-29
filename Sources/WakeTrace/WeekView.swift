@@ -1,35 +1,29 @@
 import SwiftUI
 import SleepCore
 
-/// The last week at a glance, beside the latest sleep in three figures.
+/// A bar for each of the last seven days, with a key.
 struct WeekView: View {
     let days: [DayTimeline]
     let nights: [Night]
-    let latest: Night?
     /// Opens the sleep at, or last before, this moment.
     let open: (Date) -> Void
 
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 14) {
-                    Text(days.count == 1 ? "1 day" : "Last \(days.count) days").font(.headline)
-                    Spacer()
-                    key("Asleep", Palette.asleep)
-                    key("Awake", Palette.awake)
-                    if days.contains(where: { !$0.charging.isEmpty }) {
-                        key("Plugged in", Palette.battery, height: 4)
-                    }
-                    if days.contains(where: \.hasGaps) { key("Not recorded", .gray.opacity(0.25)) }
-                }
-                .lineLimit(1)
-                .font(.caption)
-                WeekBars(days: days, nights: nights, open: open)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 14) {
+                Text(days.count == 1 ? "1 day" : "Last \(days.count) days").font(.headline)
+                Spacer()
+                key("Asleep", Palette.asleep)
+                key("Awake", Palette.awake)
+                if days.contains(where: { !$0.charging.isEmpty }) { key("Plugged in", Palette.battery, height: 4) }
+                if days.contains(where: \.hasGaps) { key("Not recorded", .gray.opacity(0.25)) }
             }
-            if let latest { LatestSleep(night: latest).frame(width: 215) }
+            .lineLimit(1)
+            .font(.caption)
+            WeekBars(days: days, nights: nights, open: open)
         }
-        .fixedSize(horizontal: false, vertical: true)
         .padding(14)
+        .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 12))
     }
 
     private func key(_ name: String, _ color: Color, height: CGFloat = 10) -> some View {
@@ -41,48 +35,6 @@ struct WeekView: View {
     }
 }
 
-private struct LatestSleep: View {
-    let night: Night
-
-    var body: some View {
-        VStack(spacing: 8) {
-            tile("moon.zzz.fill", Palette.asleep, night.hours.map { ReportWriter.duration(Int($0 * 3600)) } ?? "Not recorded",
-                 "Last sleep", help: "\(night.title), \(night.timeRange)")
-            let battery = battery
-            tile("battery.75percent", battery.color, battery.value, battery.detail, help: DrainRating.explanation)
-            let wakes = night.backgroundWakes.count
-            tile("bolt.fill", Palette.mac, "\(wakes)", wakes == 1 ? "Background wake" : "Background wakes",
-                 help: "macOS woke by itself to do background work, with the screen off")
-        }
-    }
-
-    private var battery: (value: String, detail: String, color: Color) {
-        switch night.battery {
-        case .drained(let from, let to): ("\(from - to)%", "Battery lost, \(from)% to \(to)%", night.rating?.color ?? Palette.battery)
-        case .onMains: ("Plugged in", "Battery not used", Palette.battery)
-        case .charged: ("Charged", "While asleep", Palette.battery)
-        case .unknown: ("–", "Battery not recorded", .gray)
-        }
-    }
-
-    private func tile(_ icon: String, _ color: Color, _ value: String, _ detail: String, help: String) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon).font(.title3).foregroundStyle(color).frame(width: 26).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(value).font(.title3.weight(.semibold)).monospacedDigit()
-                Text(detail).font(.caption).foregroundStyle(.secondary)
-            }
-            .lineLimit(1)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 10)
-        .frame(maxHeight: .infinity)
-        .background(color.opacity(0.14), in: .rect(cornerRadius: 10))
-        .help(help)
-        .accessibilityElement(children: .combine)
-    }
-}
-
 /// A bar for each day, from midnight to midnight.
 private struct WeekBars: View {
     let days: [DayTimeline]
@@ -90,7 +42,7 @@ private struct WeekBars: View {
     let open: (Date) -> Void
     @State private var pointed: CGPoint?
 
-    private static let bar: CGFloat = 13, step: CGFloat = 18
+    private static let bar: CGFloat = 17, step: CGFloat = 25
 
     var body: some View {
         let height = Self.step * CGFloat(days.count)
@@ -123,8 +75,8 @@ private struct WeekBars: View {
                 column(days.map(Self.awake), alignment: .trailing)
                 Text("awake").font(.caption2)
             }
-                .foregroundStyle(.secondary)
-                .help("Time awake that day")
+            .foregroundStyle(.secondary)
+            .help("Time awake that day")
         }
         .font(.callout)
         .monospacedDigit()
@@ -162,7 +114,7 @@ private struct WeekBars: View {
 
     private func draw(_ day: DayTimeline, row: Int, width: CGFloat, in context: GraphicsContext) {
         let top = CGFloat(row) * Self.step
-        let track = Path(roundedRect: CGRect(x: 0, y: top, width: max(3, width * day.position(of: day.recordedEnd)), height: Self.bar), cornerRadius: 4)
+        let track = Path(roundedRect: CGRect(x: 0, y: top, width: max(3, width * day.position(of: day.recordedEnd)), height: Self.bar), cornerRadius: 5)
         context.fill(track, with: .color(.gray.opacity(0.2)))
         var bar = context
         bar.clip(to: track)
@@ -173,7 +125,7 @@ private struct WeekBars: View {
         for part in day.parts where part.isAsleep { fill(part.start, part.end, Palette.asleep, from: top, height: Self.bar, least: 0) }
         // On top, and never too thin to see.
         for part in day.parts where !part.isAsleep { fill(part.start, part.end, Palette.awake, from: top, height: Self.bar, least: 2.5) }
-        for part in day.charging { fill(part.start, part.end, Palette.battery, from: top + Self.bar - 4, height: 4, least: 0) }
+        for part in day.charging { fill(part.start, part.end, Palette.battery, from: top + Self.bar - 5, height: 5, least: 0) }
     }
 
     private func moment(at point: CGPoint, width: CGFloat) -> (day: DayTimeline, row: Int, date: Date)? {

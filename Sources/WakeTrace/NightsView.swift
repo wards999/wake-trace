@@ -31,8 +31,6 @@ struct LogStateView<Content: View>: View {
 struct NightsView: View {
     @Bindable var model: AppModel
     @State private var report: ReportRequest?
-    /// In a short window the sleeps need the space more than the week does.
-    @State private var hasRoomForWeek = true
 
     /// Newest first.
     private var cards: [SleepCard] { model.cards.reversed() }
@@ -46,24 +44,6 @@ struct NightsView: View {
         let changes = model.changes(before: cards.reversed())
         let selected = cards.first { $0.id == model.selectedCard } ?? cards.first
         VStack(spacing: 0) {
-            if let health = model.health {
-                HealthBanner(health: health) { model.show($0) }
-                    .padding(12)
-                    .background(health.level.color.opacity(0.12), ignoresSafeAreaEdges: []) // Or it shows behind the sidebar.
-                Divider()
-            }
-            if hasRoomForWeek, model.historyError == nil {
-                let days = DayTimeline.week(history: model.history, nights: model.nights, now: model.source == .thisMac ? Date() : nil)
-                if !days.isEmpty {
-                    WeekView(days: days, nights: model.nights, latest: model.visibleNights.last) { date in
-                        let sleeps = cards.filter { $0.start <= date }
-                        // Newest first, so this is the sleep then, or the one before.
-                        if let card = sleeps.first ?? cards.last { model.selectedCard = card.id }
-                    }
-                    .zIndex(1) // Its box can reach over the sleeps.
-                    Divider()
-                }
-            }
             LogStateView(model: model, isEmpty: cards.isEmpty,
                          emptyText: hiddenCount > 0
                             ? "Only sleep under an hour was found. Turn on Show sleep under an hour to see it."
@@ -114,7 +94,6 @@ struct NightsView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
         }
-        .onGeometryChange(for: Bool.self) { $0.size.height >= 560 } action: { hasRoomForWeek = $0 }
         .navigationTitle("Sleep")
         .navigationSubtitle(model.source.label)
         .toolbar {
@@ -241,7 +220,7 @@ enum NightText {
     }
 }
 
-private struct RatingBadge: View {
+struct RatingBadge: View {
     let night: Night
 
     var body: some View {
@@ -383,14 +362,8 @@ struct RepeatsView: View {
         var days: Int? { [.week: 7, .month: 30][self] }
     }
 
-    /// Counted back from the newest night, so older saved logs work too.
-    private var nights: [Night] {
-        guard let days = period.days, let newest = model.visibleNights.last?.start else { return model.visibleNights }
-        return model.visibleNights.filter { $0.start > newest.addingTimeInterval(-Double(days) * 86_400) }
-    }
-
     var body: some View {
-        let nights = nights
+        let nights = model.sleeps(inLast: period.days)
         let causes = RepeatCause.find(in: nights)
         VStack(spacing: 0) {
             HStack {

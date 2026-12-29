@@ -22,7 +22,8 @@ struct MainView: View {
             }
             .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 240)
         } detail: {
-            switch model.section ?? .nights {
+            switch model.section ?? .summary {
+            case .summary: SummaryView(model: model)
             case .nights: NightsView(model: model)
             case .battery: BatteryView(model: model)
             case .repeats: RepeatsView(model: model)
@@ -69,7 +70,7 @@ struct MainView: View {
 
     /// Opens a saved log, moving to a page that shows it.
     private func open(_ url: URL) {
-        if ![.nights, .repeats, .history].contains(model.section) { model.section = .nights }
+        if ![.summary, .nights, .battery, .repeats, .history].contains(model.section) { model.section = .summary }
         model.open(url)
     }
 }
@@ -177,7 +178,7 @@ struct ScheduleView: View {
     }
 
     /// "Today at 19:44", in the Mac's own date order.
-    private static let dates: DateFormatter = {
+    static let dates: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateStyle = .medium
         formatter.timeStyle = .short

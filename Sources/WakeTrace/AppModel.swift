@@ -3,6 +3,7 @@ import Observation
 import SleepCore
 
 enum Section: String, CaseIterable, Identifiable {
+    case summary = "Summary"
     case nights = "Sleep"
     case battery = "Battery"
     case repeats = "Repeat causes"
@@ -14,6 +15,7 @@ enum Section: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var icon: String {
         switch self {
+        case .summary: "square.grid.2x2"
         case .nights: "moon.zzz"
         case .battery: "battery.75percent"
         case .repeats: "repeat"
@@ -39,7 +41,7 @@ enum HistorySource: Equatable {
 
 @MainActor @Observable
 final class AppModel {
-    var section: Section? = .nights
+    var section: Section? = .summary
     private(set) var history = SleepHistory()
     /// Oldest first.
     private(set) var nights: [Night] = []
@@ -211,6 +213,28 @@ final class AppModel {
         guard historyError == nil, !(isLoading && history.events.isEmpty) else { return nil }
         return HealthCheck.check(nights: nights, awake: awakePeriods, instant: instantWakes,
                                  ignoringAwake: source == .thisMac && neverSleepsByItself)
+    }
+
+    /// Nil is every sleep. Counted back from the newest, so older saved logs work too.
+    func sleeps(inLast days: Int?) -> [Night] {
+        guard let days, let newest = visibleNights.last?.start else { return visibleNights }
+        return visibleNights.filter { $0.start > newest.addingTimeInterval(-Double(days) * 86_400) }
+    }
+
+    /// Opens the sleep at this moment, or the one before it.
+    func showSleep(at date: Date) {
+        let cards = cards
+        if let card = cards.last(where: { $0.start <= date }) ?? cards.first { show(card.id) }
+    }
+
+    /// What is keeping this Mac awake. Never empty.
+    var awakeLines: [String] {
+        let holders = Array(Set(blockers.filter { $0.effect == .system }.map(\.process))).sorted()
+        var lines = blockersError != nil ? ["Couldn't check what is keeping the Mac awake"]
+            : holders.isEmpty ? ["No app is keeping this Mac awake"]
+            : ["Kept awake by " + holders.formatted()]
+        if neverSleepsByItself { lines.append("Set never to sleep by itself") }
+        return lines
     }
 
     func show(_ card: SleepCard.ID) {

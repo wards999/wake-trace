@@ -193,9 +193,9 @@ fi
 shoot power-nap-review --args -section settings -testReview YES -testNap 1
 shoot while-asleep --args -section settings -testNap 0 -middle YES
 shoot power-nap-off --args -section settings -testNap 0
-shoot night-card --args -example YES -card night
-shoot awake-card --args -example YES -card awake
-shoot instant-card --args -example YES -card instant
+shoot night-card --args -example YES -section sleep -card night
+shoot awake-card --args -example YES -section sleep -card awake
+shoot instant-card --args -example YES -section sleep -card instant
 # A week like a healthy Mac's: long sleeps that lose almost nothing, short uses between, and a restart.
 python3 - > build/quiet.log <<'LOG'
 from datetime import datetime, timedelta
@@ -214,9 +214,9 @@ for day in range(7):
         line("Wake", "Wake from Deep Idle [CDNVA] : due to lidopen")
     now += timedelta(hours=2 + day % 2); level -= 6 + 4 * (day % 2)
 LOG
-shoot long-sleep --args -log "$PWD/build/quiet.log" -card night
-shoot week-pointed --args -log "$PWD/build/quiet.log" -card night -pointAtWeek 0.3
-shoot week-dark --args -log "$PWD/build/quiet.log" -card night -dark YES -pointAtWeek 0.7
+shoot long-sleep --args -log "$PWD/build/quiet.log" -section sleep -card night
+shoot week-pointed --args -log "$PWD/build/quiet.log" -section summary -pointAtWeek 0.3
+shoot week-dark --args -log "$PWD/build/quiet.log" -section summary -dark YES -pointAtWeek 0.7
 shoot history-dark --args -example YES -section history -dark YES
 shoot repeat-quiet --args -log "$PWD/build/quiet.log" -section repeat
 shoot history-quiet --args -log "$PWD/build/quiet.log" -section history
@@ -229,7 +229,7 @@ shoot nights-dark --args -example YES -section sleep -dark YES -pointAt 0.22
 shoot history-weeks --args -example YES -section history -historyView Weeks
 shoot history-one-week --args -example YES -section history -showPeriod YES
 shoot history-months --args -example YES -section history -historyView Months
-for section in nights battery repeat history awake settings scheduled; do
+for section in summary sleep battery repeat history awake settings scheduled; do
   shoot "$section" --args -example YES -section "$section"
 done
 

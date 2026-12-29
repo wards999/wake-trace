@@ -6,10 +6,11 @@ macOS manages sleep well by itself, so this is for finding out what is wrong whe
 
 It was called Night Ledger up to version 0.4. Saved history and settings carry over.
 
-**Status: early version 0.7.** It changes a setting only after you review the change and enter your Mac password. It uses the network only when you choose Check for Updates.
+**Status: early version 0.8.** It changes a setting only after you review the change and enter your Mac password. It uses the network only when you choose Check for Updates.
 
 **[Download the newest version](https://github.com/wards999/wake-trace/releases)**, then follow [Install](#install). To take it off again, see [Uninstall](#uninstall).
 
+- A Summary page that opens first: the verdict, the last sleep in three figures, your week, what wakes the Mac most, what keeps it awake now and the next scheduled wake
 - One plain verdict on the last seven days recorded, such as "Sleeping normally", with the sleep that explains any problem
 - The last seven days as one bar each, showing when the Mac was asleep, awake or plugged in. Point at a bar for details, or click it to open that sleep
 - A card for each sleep: battery lost, drain rating, background wakes, causes and settings to check

@@ -21,11 +21,9 @@ extension HealthCheck.Level {
     }
 }
 
-/// The verdict, with a way to the sleep that explains it.
+/// The verdict, for the menu bar panel.
 struct HealthBanner: View {
     let health: HealthCheck
-    /// For the menu bar panel, which is narrow.
-    var isNarrow = false
     let show: (SleepCard.ID) -> Void
 
     var body: some View {
@@ -33,16 +31,10 @@ struct HealthBanner: View {
             Image(systemName: health.level.icon).font(.title3).foregroundStyle(health.level.color).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(health.level.rawValue).font(.headline)
-                // Not fixedSize: in the main window that makes the page taller than the window.
                 Text(health.detail).font(.callout).foregroundStyle(.secondary)
-                if isNarrow { button.padding(.top, 4) }
+                if let card = health.card { Button("Show Details") { show(card) }.padding(.top, 4) }
             }
             Spacer(minLength: 0)
-            if !isNarrow { button }
         }
-    }
-
-    @ViewBuilder private var button: some View {
-        if let card = health.card { Button("Show Details") { show(card) } }
     }
 }

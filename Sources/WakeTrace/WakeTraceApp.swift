@@ -150,10 +150,6 @@ private struct MenuPanel: View {
     let open: () -> Void
     @Environment(\.dismiss) private var dismiss
 
-    private var blockers: [String] {
-        Array(Set(model.blockers.filter { $0.effect == .system }.map(\.process))).sorted()
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
@@ -163,7 +159,7 @@ private struct MenuPanel: View {
                     .labelStyle(.iconOnly).buttonStyle(.borderless).help("Read this Mac again")
             }
             if let health = model.health {
-                HealthBanner(health: health, isNarrow: true) {
+                HealthBanner(health: health) {
                     model.show($0)
                     expand()
                 }
@@ -183,7 +179,7 @@ private struct MenuPanel: View {
             if let wake = model.history.events.last(where: \.isWake) {
                 row("sun.max.fill", Palette.awake, "Last wake", [wake.date.formatted(date: .abbreviated, time: .shortened), wake.cause.title])
             }
-            row("cup.and.saucer.fill", Palette.awake, "Awake now", awakeLines)
+            row("cup.and.saucer.fill", Palette.awake, "Awake now", model.awakeLines)
             Button(action: expand) {
                 Label("Open Wake Trace", systemImage: "arrow.up.left.and.arrow.down.right").frame(maxWidth: .infinity)
             }
@@ -214,14 +210,6 @@ private struct MenuPanel: View {
     private func expand() {
         dismiss()
         open()
-    }
-
-    private var awakeLines: [String] {
-        var lines = model.blockersError != nil ? ["Couldn't check what is keeping the Mac awake"]
-            : blockers.isEmpty ? ["No app is keeping this Mac awake"]
-            : ["Kept awake by " + blockers.formatted()]
-        if model.neverSleepsByItself { lines.append("Set never to sleep by itself") }
-        return lines
     }
 
     private func row(_ icon: String, _ color: Color, _ title: String, _ lines: [String]) -> some View {

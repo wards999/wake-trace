@@ -54,15 +54,17 @@ private struct Tiles: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            tile("Asleep", "moon.zzz.fill", rate(use.asleepPerHour),
-                 color: Palette.asleep, use.sleeps == 0 ? "No sleep of an hour or more on battery"
-                    : "\(use.percentLostAsleep)% lost over \(use.sleeps) \(use.sleeps == 1 ? "sleep" : "sleeps")") {
+            StatTile(title: "Asleep", icon: "moon.zzz.fill", color: Palette.asleep, value: rate(use.asleepPerHour),
+                     detail: use.sleeps == 0 ? "No sleep of an hour or more on battery"
+                        : "\(use.percentLostAsleep)% lost over \(use.sleeps) \(use.sleeps == 1 ? "sleep" : "sleeps")") {
                 if let rating = use.asleepPerHour.map(DrainRating.init(percentPerHour:)), rating != .low {
                     Badge("\(rating.rawValue) drain", rating.color).help(DrainRating.explanation)
                 }
             }
-            tile("Awake", "sun.max.fill", rate(use.awakePerHour), color: Palette.awake, use.awakePerHour == nil ? "Under an hour of use on battery recorded" : "Average while in use on battery") { EmptyView() }
-            tile("From a full charge", "battery.100percent", lasts, color: Palette.battery, "Asleep at this rate, as an estimate") { EmptyView() }
+            StatTile(title: "Awake", icon: "sun.max.fill", color: Palette.awake, value: rate(use.awakePerHour),
+                     detail: use.awakePerHour == nil ? "Under an hour of use on battery recorded" : "Average while in use on battery") { EmptyView() }
+            StatTile(title: "From a full charge", icon: "battery.100percent", color: Palette.battery, value: lasts,
+                     detail: "Asleep at this rate, as an estimate") { EmptyView() }
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -77,23 +79,6 @@ private struct Tiles: View {
         return use.hoursAsleepFromFull.map {
             Duration.seconds($0 * 3600).formatted(.units(allowed: [.days, .hours], width: .wide, maximumUnitCount: $0 >= 72 ? 1 : 2))
         } ?? "–"
-    }
-
-    private func tile(_ title: String, _ icon: String, _ value: String, color: Color, _ detail: String,
-                      @ViewBuilder badge: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Label { Text(title).foregroundStyle(.secondary) } icon: { Image(systemName: icon).foregroundStyle(color) }.font(.callout)
-                Spacer(minLength: 4)
-                badge()
-            }
-            Text(value).font(.title2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
-            Text(detail).font(.caption).foregroundStyle(.secondary)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(color.opacity(0.14), in: .rect(cornerRadius: 12))
-        .accessibilityElement(children: .combine)
     }
 }
 

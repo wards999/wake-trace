@@ -44,6 +44,13 @@ extension ScheduledEvent {
         return Description(title: "macOS background task", date: date, notes: what + ["Booked by macOS"] + normal)
     }
 
+    /// The next one-off event that wakes the Mac or turns it on. Without one, a repeating event, whose date is nil.
+    public static func nextWake(in events: [ScheduledEvent], after now: Date, calendar: Calendar = .current) -> Description? {
+        let wakes = events.filter { $0.text.hasPrefix("wake") || $0.text.hasPrefix("poweron") }
+        let coming = wakes.filter { !$0.repeats }.map { $0.description(calendar: calendar) }.filter { $0.date.map { $0 > now } ?? false }
+        return coming.min { ($0.date ?? now) < ($1.date ?? now) } ?? wakes.first(where: \.repeats)?.description(calendar: calendar)
+    }
+
     private static func action(_ word: String) -> String? {
         ["wake": "Wakes the Mac", "poweron": "Turns the Mac on", "wakeorpoweron": "Wakes the Mac or turns it on",
          "wakepoweron": "Wakes the Mac or turns it on", "sleep": "Puts the Mac to sleep",

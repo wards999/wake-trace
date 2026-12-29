@@ -65,6 +65,23 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(SettingsParser.parseSchedule("No scheduled events.").isEmpty)
     }
 
+    func testNextWake() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 29, hour: 12)))
+        func next(_ events: (String, Bool)...) -> ScheduledEvent.Description? {
+            ScheduledEvent.nextWake(in: events.enumerated().map { ScheduledEvent(id: $0.offset, text: $0.element.0, repeats: $0.element.1) },
+                                    after: now, calendar: calendar)
+        }
+        let past = ("wake at 12/29/2026 11:00:00 by 'Past'", false), later = ("wake at 12/31/2026 09:00:00 by 'Later'", false)
+        let soon = ("poweron at 12/30/2026 09:00:00 by 'Soon'", false), sleep = ("sleep at 12/29/2026 13:00:00 by 'Sleep'", false)
+        let daily = ("wakepoweron at 7:00AM every day", true)
+        XCTAssertEqual(next(past, later, daily, sleep, soon)?.title, "Soon")
+        XCTAssertEqual(next(past, daily)?.notes.first, "7:00AM every day")
+        XCTAssertNil(next(past, daily)?.date)
+        XCTAssertNil(next(past, sleep))
+    }
+
     func testScheduleInPlainEnglish() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!

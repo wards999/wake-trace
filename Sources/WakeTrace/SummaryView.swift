@@ -1,0 +1,132 @@
+import SwiftUI
+import SleepCore
+
+/// Is this Mac sleeping well and, if not, where to look.
+struct SummaryView: View {
+    let model: AppModel
+
+    var body: some View {
+        LogStateView(model: model, isEmpty: false, emptyText: "") {
+            ScrollView {
+                VStack(spacing: 12) {
+                    if let health = model.health { Verdict(health: health) { model.show($0) } }
+                    if let latest = model.visibleNights.last {
+                        LatestSleep(night: latest)
+                    } else {
+                        Text("Your sleeps appear here once this Mac has slept for an hour or more. You can also open the example from the folder menu.")
+                            .foregroundStyle(.secondary).padding(20)
+                    }
+                    let days = DayTimeline.week(history: model.history, nights: model.nights, now: model.source == .thisMac ? Date() : nil)
+                    if !days.isEmpty {
+                        WeekView(days: days, nights: model.nights) { model.showSleep(at: $0) }
+                            .zIndex(1) // Its box can reach over the cards.
+                    }
+                    cards
+                }
+                .padding(16)
+            }
+        }
+        .navigationTitle("Summary")
+        .navigationSubtitle(model.source.label)
+        .onAppear { model.refreshStatus() }
+    }
+
+    private var cards: some View {
+        HStack(spacing: 12) {
+            let causes = RepeatCause.find(in: model.sleeps(inLast: 7))
+            // One to look at comes before one that is only common.
+            let cause = causes.first(where: \.isRepeatOffender) ?? causes.first
+            card("What wakes it most", cause?.tally.cause.category.icon ?? "bolt.fill", cause?.tally.cause.category.color ?? Palette.mac,
+                 cause?.tally.cause.title ?? "No background wakes",
+                 cause.map { $0.isRoutine ? "Normal macOS upkeep" : "In \($0.nightsSeen) of \($0.nightsTotal) sleeps this week" } ?? "In the last 7 days",
+                 badge: cause?.isRepeatOffender == true ? "Repeat offender" : nil, opens: .repeats)
+            let awake = model.awakeLines
+            card("Awake now", "cup.and.saucer.fill", Palette.awake, awake[0], awake.count > 1 ? awake[1] : "", opens: .awake)
+            let next = ScheduledEvent.nextWake(in: model.schedule, after: Date())
+            card("Next scheduled wake", "calendar.badge.clock", Palette.mac,
+                 model.settingsError != nil ? "Couldn't be read" : next.map { $0.date.map { ScheduleView.dates.string(from: $0) } ?? "Repeats" } ?? "Nothing scheduled",
+                 next.map { $0.date == nil ? $0.notes.first ?? "" : $0.title } ?? "", opens: .schedule)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The whole card opens the page with the rest of it.
+    private func card(_ title: String, _ icon: String, _ color: Color, _ text: String, _ detail: String,
+                      badge: String? = nil, opens page: Section) -> some View {
+        Button { model.section = page } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    IconTile(icon, color)
+                    Text(title).font(.callout).foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(text).font(.headline)
+                    if !detail.isEmpty { Text(detail).font(.callout).foregroundStyle(.secondary) }
+                }
+                .lineLimit(2)
+                if let badge { Badge(badge, Palette.attention) }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 12))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help("Open \(page.rawValue)")
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+private struct Verdict: View {
+    let health: HealthCheck
+    let show: (SleepCard.ID) -> Void
+
+    var body: some View {
+        HStack(spacing: 16) {
+            Image(systemName: health.level.icon).font(.system(size: 38)).foregroundStyle(health.level.color).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(health.level.rawValue).font(.title2.weight(.semibold))
+                Text(health.detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            if let card = health.card { Button("Show Details") { show(card) }.controlSize(.large) }
+        }
+        .padding(16)
+        .background(health.level.color.opacity(0.14), in: .rect(cornerRadius: 12))
+    }
+}
+
+/// The last sleep in three figures.
+private struct LatestSleep: View {
+    let night: Night
+
+    var body: some View {
+        HStack(spacing: 12) {
+            StatTile(title: "Last sleep", icon: "moon.zzz.fill", color: Palette.asleep,
+                     value: night.hours.map { ReportWriter.duration(Int($0 * 3600)) } ?? "Not recorded", detail: night.timeRange) { EmptyView() }
+            let battery = battery
+            StatTile(title: battery.title, icon: "battery.75percent", color: battery.color, value: battery.value, detail: battery.detail) {
+                RatingBadge(night: night)
+            }
+            StatTile(title: "Background wakes", icon: "bolt.fill", color: Palette.mac, value: "\(night.backgroundWakes.count)",
+                     detail: night.wakesPerHour.map { "\(rate($0)) an hour" } ?? "macOS woke by itself") { EmptyView() }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var battery: (title: String, value: String, detail: String, color: Color) {
+        switch night.battery {
+        case .drained(let from, let to):
+            ("Battery lost", "\(from - to)%", "\(from)% to \(to)%" + (night.percentPerHour.map { ", \(rate($0))% an hour" } ?? ""),
+             night.rating?.color ?? Palette.battery)
+        case .onMains: ("Battery", "Plugged in", "Not used", Palette.battery)
+        case .charged: ("Battery", "Charged", "During this sleep", Palette.battery)
+        case .unknown: ("Battery", "–", "Not recorded", .gray)
+        }
+    }
+
+    private func rate(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(1))) }
+}
