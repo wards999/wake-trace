@@ -27,7 +27,7 @@ It was called Night Ledger up to version 0.4. Saved history and settings carry o
 - Sleep settings for battery and mains, side by side, with switches, a review step and undo back to your own earlier values
 - Experimental, off by default: Wi-Fi and Bluetooth off during sleep (separately for battery and mains), external drives disconnected during sleep, and an unofficial off switch for Smart Power Nap
 - Scheduled wakes in plain English, which you can cancel
-- Runs from the menu bar. Click the moon for a summary of the last sleep, and open the full window from there. The Dock icon shows only while the window is open, and closing the window leaves the app running. Open at login, in Settings, starts it quietly with the Mac
+- Runs from the menu bar. Click the magnifying glass for a summary of the last sleep, and open the full window from there. The Dock icon shows only while the window is open, and closing the window leaves the app running. Open at login, in Settings, starts it quietly with the Mac
 - Check for Updates, in Settings, the Wake Trace menu and the menu bar item: asks GitHub for the list of releases. If there is a newer one, Update Now downloads it, checks it against the SHA-256 fingerprint GitHub publishes, replaces the app and reopens it. Nothing is checked or installed unless you ask
 - Open a saved log (`pmset -g log > sleep.txt`), or try the example data
 
@@ -42,7 +42,7 @@ It reads Apple's undocumented `pmset` log, so a macOS update may change what it 
 3. Open the download and drag **Wake Trace** onto **Applications**.
 4. Open Wake Trace. macOS blocks it the first time, because it isn't notarised by Apple.
 5. Go to **System Settings > Privacy & Security**, scroll down, choose **Open Anyway** and enter your password.
-6. Click the moon in the menu bar, then **Open Wake Trace**.
+6. Click the magnifying glass in the menu bar, then **Open Wake Trace**.
 7. In **Settings**, turn on **Open at login** so every sleep keeps being recorded.
 8. Leave the other settings alone for two or three days, to see what is normal for your Mac. Then change one thing at a time.
 
@@ -51,8 +51,8 @@ If you had Night Ledger, move it to the Trash once Wake Trace shows your history
 ## Close it or quit it
 
 - **Close the window but keep it running:** click the red button. **Close to Menu Bar** at the bottom of the sidebar does the same.
-- **Open it again:** click the moon in the menu bar, then **Open Wake Trace**.
-- **Stop it completely:** click the moon, then **Quit**. Wi-Fi, Bluetooth and drive options do nothing while it isn't running.
+- **Open it again:** click the magnifying glass in the menu bar, then **Open Wake Trace**.
+- **Stop it completely:** click the magnifying glass, then **Quit**. Wi-Fi, Bluetooth and drive options do nothing while it isn't running.
 
 ## Uninstall
 
@@ -66,7 +66,7 @@ Don't just drag the app to the Trash. macOS stores the sleep settings, so they w
 2. Under **While asleep**, turn off the Wi-Fi, Bluetooth and external drive options.
 3. If Smart Power Nap shows **Restore**, choose it. It takes effect after a restart.
 4. Turn off **Open at login**.
-5. Choose **Quit** from the moon in the menu bar, then drag Wake Trace from Applications to the Trash.
+5. Choose **Quit** from the magnifying glass in the menu bar, then drag Wake Trace from Applications to the Trash.
 6. Restart the Mac, and check that Wi-Fi and Bluetooth are on.
 
 Scheduled wakes you cancelled can't be put back by the app. Whatever booked them may do so again.

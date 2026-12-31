@@ -38,7 +38,7 @@ private struct HintView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Wake Trace is still running").font(.headline)
-            Text("Click \(Image(systemName: "moon.zzz")) in the menu bar to open it again. To stop it, choose Quit there.")
+            Text("Click \(Image(nsImage: MenuBarIcon.image)) in the menu bar to open it again. To stop it, choose Quit there.")
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()

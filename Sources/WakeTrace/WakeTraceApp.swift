@@ -137,8 +137,10 @@ struct WakeTraceApp: App {
             }
         }
 
-        MenuBarExtra("Wake Trace", systemImage: "moon.zzz") {
+        MenuBarExtra {
             MenuPanel(model: model, open: delegate.expand)
+        } label: {
+            Image(nsImage: MenuBarIcon.image)
         }
         .menuBarExtraStyle(.window)
     }
