@@ -16,7 +16,7 @@ shoot() {
   sleep 1
 }
 open build/WakeTrace-*.dmg
-sleep 6
+sleep 15
 screencapture -x shots/disk-image.png || echo "no screenshot for disk-image"
 hdiutil detach "/Volumes/Wake Trace" -force
 
