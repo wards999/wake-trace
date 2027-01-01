@@ -179,6 +179,8 @@ struct HistoryView: View {
 
     private func list(_ days: [HistoryDay]) -> some View {
         let nights = Dictionary(model.nights.map { ($0.id, $0) }) { first, _ in first }
+        // Beside only some of a day's wakes, the whole day's total would look wrong.
+        let totals = category == nil && search.isEmpty ? DayTotal.byDay(model.history) : [:]
         return List(selection: $selection) {
             ForEach(days) { day in
                 SwiftUI.Section {
@@ -189,8 +191,14 @@ struct HistoryView: View {
                         }
                     }
                 } header: {
-                    Text(day.id.formatted(.dateTime.weekday(.wide).day().month(.wide).year()))
-                        .font(.headline).foregroundStyle(.primary)
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(day.id.formatted(.dateTime.weekday(.wide).day().month(.wide).year()))
+                            .font(.headline).foregroundStyle(.primary).layoutPriority(1)
+                        if let total = totals[day.id]?.text {
+                            Text(total).font(.callout).foregroundStyle(.secondary).monospacedDigit().help(total)
+                        }
+                    }
+                    .lineLimit(1)
                 }
             }
         }

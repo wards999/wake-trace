@@ -94,6 +94,28 @@ final class DayTests: XCTestCase {
         XCTAssertEqual(HistoryDay.list(events, folding: false, calendar: calendar).map(\.entries.count), [1, 10, 2])
     }
 
+    func testADaysBackgroundWakesAreAddedUp() throws {
+        func charge(_ line: String, _ percent: Int) -> String { line.replacingOccurrences(of: "Charge:80%", with: "Charge:\(percent)%") }
+        let (history, _) = read([
+            charge(wake("10 08:00"), 90), charge(sleep("10 20:00"), 70), // In use, so these 20 don't count.
+            charge(dark("10 22:00", seconds: 6), 70), charge(back("10 22:01"), 70),
+            charge(dark("11 01:00", seconds: 50), 69), charge(back("11 01:01"), 70), charge(dark("11 02:00", seconds: 16), 68),
+            charge(back("11 02:01"), 68), charge(wake("11 08:00"), 67),
+            charge(sleep("12 20:00", "AC"), 80), charge(wake("12 23:00", "AC"), 79),
+        ])
+        let totals = DayTotal.byDay(history, calendar: calendar)
+        XCTAssertEqual(totals[try at(10, 0)]?.text, "1 background wake · awake 6s in total · no battery lost asleep")
+        XCTAssertEqual(totals[try at(11, 0)]?.text, "2 background wakes · awake 1m 6s in total · 3% lost asleep")
+        XCTAssertEqual(totals[try at(12, 0)], DayTotal()) // Plugged in, and nothing woke it.
+        XCTAssertNil(DayTotal().text)
+    }
+
+    func testChargeLostAcrossARestartIsNotCounted() throws {
+        let (history, _) = read([sleep("10 08:00"), "2026-02-10 09:00:00 +0000 Start               \tpowerd process is started",
+                                 dark("10 10:00").replacingOccurrences(of: "Charge:80%", with: "Charge:50%")])
+        XCTAssertEqual(DayTotal.byDay(history, calendar: calendar)[try at(10, 0)]?.text, "1 background wake · awake 10s in total")
+    }
+
     func testADayAsleepIsOneLine() {
         let (history, _) = read((10...19).map { dark("10 \($0):00") })
         let days = HistoryDay.list(history.events.reversed(), folding: true, calendar: calendar)
