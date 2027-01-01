@@ -13,7 +13,7 @@ public struct DayTotal: Equatable, Sendable {
         guard wakes > 0 else { return nil }
         var parts = ["\(wakes) background \(wakes == 1 ? "wake" : "wakes")"]
         if let seconds { parts.append("awake \(ReportWriter.exactDuration(seconds)) in total") }
-        if let batteryLost { parts.append(batteryLost > 0 ? "\(batteryLost)% lost asleep" : "no battery lost asleep") }
+        if let batteryLost { parts.append(batteryLost > 0 ? "\(batteryLost)% battery lost asleep" : "no battery lost asleep") }
         return parts.joined(separator: " · ")
     }
 

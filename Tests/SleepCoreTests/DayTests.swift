@@ -105,7 +105,7 @@ final class DayTests: XCTestCase {
         ])
         let totals = DayTotal.byDay(history, calendar: calendar)
         XCTAssertEqual(totals[try at(10, 0)]?.text, "1 background wake · awake 6s in total · no battery lost asleep")
-        XCTAssertEqual(totals[try at(11, 0)]?.text, "2 background wakes · awake 1m 6s in total · 3% lost asleep")
+        XCTAssertEqual(totals[try at(11, 0)]?.text, "2 background wakes · awake 1m 6s in total · 3% battery lost asleep")
         XCTAssertEqual(totals[try at(12, 0)], DayTotal()) // Plugged in, and nothing woke it.
         XCTAssertNil(DayTotal().text)
     }
