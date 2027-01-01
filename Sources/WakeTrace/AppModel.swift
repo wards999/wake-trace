@@ -57,8 +57,11 @@ final class AppModel {
     private(set) var backupError: String?
     var isShowingChanges = false
     var showsShortSleeps = false
-    /// Asks History to open on background wakes. It clears this once it has.
-    var wantsBackgroundWakes = false
+    /// The pages that links were followed from, oldest first. Empty when the page came from the sidebar.
+    var trail: [Place] = []
+    /// How far down the page is scrolled.
+    @ObservationIgnored var scroll: CGFloat = 0
+    var historyRequest: HistoryRequest?
     /// Nil shows the newest.
     var selectedCard: SleepCard.ID?
     private(set) var archiveWarning: String?
@@ -243,12 +246,13 @@ final class AppModel {
     }
 
     func showBackgroundWakes() {
-        wantsBackgroundWakes = true
-        section = .history
+        historyRequest = .backgroundWakes
+        follow(.history)
     }
 
-    func show(_ card: SleepCard.ID) {
-        section = .nights
+    /// `isLink` is false when it wasn't opened from a page.
+    func show(_ card: SleepCard.ID, isLink: Bool = true) {
+        if isLink { follow(.nights) } else { (trail, scroll, section) = ([], 0, .nights) }
         selectedCard = card
     }
 
@@ -360,6 +364,7 @@ final class AppModel {
     /// The menu bar needs only recent nights, so the rest is held only while the window is open.
     func windowChanged(isOpen: Bool) {
         isWindowOpen = isOpen
+        if !isOpen { trail = [] }
         // Closing only lets go of older nights, so what is saved will do.
         if source == .thisMac { loadThisMac(asksMacOS: isOpen) }
     }
@@ -401,7 +406,14 @@ final class AppModel {
             guard number == loadNumber else { return }
             isLoading = false
             switch result {
-            case .success(let loaded): (history, nights, awakePeriods, instantWakes, usual, olderNights, archiveWarning) = loaded
+            case .success(let loaded):
+                (history, nights, awakePeriods, instantWakes, usual, olderNights, archiveWarning) = loaded
+                #if SCREENSHOTS
+                if UserDefaults.standard.bool(forKey: "testBack"), !didTestBack {
+                    didTestBack = true
+                    await testBack()
+                }
+                #endif
             case .failure(let error): historyError = error.localizedDescription
             }
         }
@@ -456,6 +468,7 @@ final class AppModel {
     #if SCREENSHOTS
     /// Build machines only: opens the review sheet with two real changes.
     private var didOpenTestReview = false
+    private var didTestBack = false
     /// Virtual machines have no Power Nap or Wi-Fi, so pretend: `-testNap 0` or `-testNap 1`.
     private func addTestPowerNap() {
         guard let value = UserDefaults.standard.string(forKey: "testNap") else { return }

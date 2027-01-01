@@ -86,10 +86,13 @@ struct HistoryView: View {
             showEvents(in: row)
         }
         #endif
-        .onAppear {
-            guard model.wantsBackgroundWakes else { return }
-            model.wantsBackgroundWakes = false
-            (layout, show, category, search, period) = (.events, .background, nil, "", nil)
+        .onChange(of: model.historyRequest, initial: true) {
+            switch model.historyRequest {
+            case .backgroundWakes: (layout, show, category, search, period) = (.events, .background, nil, "", nil)
+            case .layout(let name): (layout, period) = (Layout(rawValue: name) ?? .events, nil)
+            case nil: return
+            }
+            model.historyRequest = nil
         }
         .onChange(of: layout) { if layout != .events { (selection, period) = (nil, nil) } }
     }
@@ -121,6 +124,7 @@ struct HistoryView: View {
 
     private func showEvents(in row: PeriodSummary) {
         let title = layout.title(row.span)
+        model.follow(.history, historyLayout: layout.rawValue)
         (show, category, search) = (.all, nil, "")
         layout = .events
         period = Period(title: title, summary: row)

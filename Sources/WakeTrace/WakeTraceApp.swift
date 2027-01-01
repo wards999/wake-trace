@@ -133,6 +133,7 @@ struct WakeTraceApp: App {
                 Button("Check for Updates…") { UpdateChecker.check() }
             }
             CommandGroup(after: .toolbar) {
+                BackCommand(model: model)
                 Button("Refresh") { model.refresh() }.keyboardShortcut("r")
             }
         }
@@ -162,7 +163,7 @@ private struct MenuPanel: View {
             }
             if let health = model.health {
                 HealthBanner(health: health) {
-                    model.show($0)
+                    model.show($0, isLink: false)
                     expand()
                 }
                 .fixedSize(horizontal: false, vertical: true)

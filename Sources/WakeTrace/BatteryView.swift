@@ -41,6 +41,7 @@ struct BatteryView: View {
                     }
                     .padding(12)
                 }
+                .remembersScroll(model)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

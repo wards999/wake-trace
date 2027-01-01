@@ -62,7 +62,7 @@ struct NightsView: View {
                         .padding(12)
                         if !model.olderNights.isEmpty { OlderNights(nights: model.olderNights).padding(12) }
                     }
-                    .onChange(of: model.selectedCard) { if let card = model.selectedCard { list.scrollTo(card) } }
+                    .onChange(of: model.selectedCard, initial: true) { if let card = model.selectedCard { list.scrollTo(card) } }
                     }
                     .frame(width: 310)
                     Divider()
@@ -71,7 +71,7 @@ struct NightsView: View {
                                                          changes: changes[SleepCard.night(night).id] ?? []) { model.review([$0]) }
                     case .awake(let period): AwakeDetail(period: period, neverSleeps: model.source == .thisMac && model.neverSleepsByItself,
                                                            changes: changes[SleepCard.awake(period).id] ?? []) {
-                        model.section = .settings
+                        model.follow(.settings)
                     }
                     case .instant(let wakes): InstantDetail(wakes: wakes, changes: changes[SleepCard.instant(wakes).id] ?? [])
                     case nil: EmptyView()

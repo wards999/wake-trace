@@ -25,6 +25,7 @@ struct SummaryView: View {
                 }
                 .padding(16)
             }
+            .remembersScroll(model)
         }
         .navigationTitle("Summary")
         .navigationSubtitle(model.source.label)
@@ -53,7 +54,7 @@ struct SummaryView: View {
     /// The whole card opens the page with the rest of it.
     private func card(_ title: String, _ icon: String, _ color: Color, _ text: String, _ detail: String,
                       badge: String? = nil, opens page: Section) -> some View {
-        Button { model.section = page } label: {
+        Button { model.follow(page) } label: {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     IconTile(icon, color)
@@ -135,7 +136,7 @@ private struct LatestSleep: View {
                  night.timeRange, help: "Open this sleep") { model.show(SleepCard.night(night).id) }
             let battery = battery
             tile(battery.title, "battery.75percent", battery.color, battery.value, battery.detail, showsRating: true,
-                 help: "Open Battery") { model.section = .battery }
+                 help: "Open Battery") { model.follow(.battery) }
             tile("Background wakes", "bolt.fill", Palette.mac, "\(night.backgroundWakes.count)",
                  night.wakesPerHour.map { "\(rate($0)) an hour" } ?? "macOS woke by itself",
                  help: "See each background wake in History") { model.showBackgroundWakes() }

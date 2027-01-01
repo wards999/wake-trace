@@ -11,6 +11,7 @@ It was called Night Ledger up to version 0.4. Saved history and settings carry o
 **[Download the newest version](https://github.com/wards999/wake-trace/releases)**, then follow [Install](#install). To take it off again, see [Uninstall](#uninstall).
 
 - A Summary page that opens first: the verdict, the last sleep in three figures, your week, what wakes the Mac most, what keeps it awake now and the next scheduled wake
+- Links from one page to another, with a Back button (⌘[) to return
 - One plain verdict on the last seven days recorded, such as "Sleeping normally", with the sleep that explains any problem
 - The last seven days as one bar each, showing when the Mac was asleep, awake or plugged in. Point at a bar for details, or click it to open that sleep
 - A card for each sleep: battery lost, drain rating, background wakes, causes and settings to check

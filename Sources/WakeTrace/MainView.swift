@@ -8,7 +8,7 @@ struct MainView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(selection: $model.section) {
+            List(selection: Binding { model.section } set: { if let page = $0 { model.open(page) } }) {
                 ForEach(Section.allCases) { section in
                     Label(section.rawValue, systemImage: section.icon).tag(section)
                 }
@@ -38,6 +38,13 @@ struct MainView: View {
         .onAppear { if UserDefaults.standard.bool(forKey: "dark") { NSApp.appearance = NSAppearance(named: .darkAqua) } }
         #endif
         .toolbar {
+            if let place = model.trail.last {
+                ToolbarItem(placement: .navigation) {
+                    Button("Back", systemImage: "chevron.left") { model.goBack() }
+                        .labelStyle(.titleAndIcon)
+                        .help("Back to \(place.section.rawValue)")
+                }
+            }
             Menu("Open", systemImage: "folder") {
                 Button("This Mac") { model.loadThisMac() }
                 Button("Saved Log…") { isChoosingFile = true }
@@ -70,7 +77,7 @@ struct MainView: View {
 
     /// Opens a saved log, moving to a page that shows it.
     private func open(_ url: URL) {
-        if ![.summary, .nights, .battery, .repeats, .history].contains(model.section) { model.section = .summary }
+        if ![.summary, .nights, .battery, .repeats, .history].contains(model.section) { model.open(.summary) }
         model.open(url)
     }
 }
