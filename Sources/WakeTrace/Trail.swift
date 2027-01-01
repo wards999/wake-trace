@@ -46,9 +46,8 @@ struct BackCommand: View {
     let model: AppModel
 
     var body: some View {
-        Button("Back") { model.goBack() }
-            .keyboardShortcut("[")
-            .disabled(model.trail.isEmpty)
+        // Never disabled: macOS was slow to enable it again, and then ignored the shortcut.
+        Button("Back") { model.goBack() }.keyboardShortcut("[")
     }
 }
 
@@ -107,7 +106,7 @@ extension AppModel {
                 guard let scroller = view as? NSScrollView else { continue }
                 let height = scroller.documentView?.frame.height ?? 0
                 say("scroll view \(scroller.frame.size) holding height \(height)")
-                if height > scroller.contentView.bounds.height + 60, scroller.frame.width > page?.frame.width ?? 0 { page = scroller }
+                if height > scroller.contentView.bounds.height, scroller.frame.width > page?.frame.width ?? 0 { page = scroller }
             }
             say("window \(window?.frame.size ?? .zero)")
             if let page {
