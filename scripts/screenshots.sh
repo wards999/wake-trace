@@ -15,6 +15,12 @@ shoot() {
   pkill -x WakeTrace
   sleep 1
 }
+# Links between pages, and the way back.
+open -n --stderr "$PWD/shots/back.log" "build/Wake Trace.app" --args -example YES -section summary -testBack YES -showPeriod YES
+for _ in $(seq 60); do grep -q "BACK: finished" shots/back.log 2>/dev/null && break; sleep 1; done
+pkill -x WakeTrace; sleep 1
+cat shots/back.log
+grep -q "BACK: finished" shots/back.log && ! grep -q "BACK: FAILED" shots/back.log || { echo "error: going back doesn't work"; exit 1; }
 open build/WakeTrace-*.dmg
 sleep 15
 screencapture -x shots/disk-image.png || echo "no screenshot for disk-image"
@@ -218,12 +224,6 @@ shoot long-sleep --args -log "$PWD/build/quiet.log" -section sleep -card night
 shoot week-pointed --args -log "$PWD/build/quiet.log" -section summary -pointAtWeek 0.3
 shoot week-dark --args -log "$PWD/build/quiet.log" -section summary -dark YES -pointAtWeek 0.7
 shoot history-background --args -log "$PWD/build/quiet.log" -testBackgroundWakes YES
-# Links between pages, and the way back.
-open -n --stderr "$PWD/shots/back.log" "build/Wake Trace.app" --args -example YES -section summary -testBack YES -showPeriod YES
-for _ in $(seq 60); do grep -q "BACK: finished" shots/back.log 2>/dev/null && break; sleep 1; done
-pkill -x WakeTrace; sleep 1
-cat shots/back.log
-grep -q "BACK: finished" shots/back.log && ! grep -q "BACK: FAILED" shots/back.log || { echo "error: going back doesn't work"; exit 1; }
 shoot history-dark --args -example YES -section history -dark YES
 shoot repeat-quiet --args -log "$PWD/build/quiet.log" -section repeat
 shoot history-quiet --args -log "$PWD/build/quiet.log" -section history

@@ -85,7 +85,9 @@ extension AppModel {
         func pressBack() async {
             let key = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: 0,
                                        context: nil, characters: "[", charactersIgnoringModifiers: "[", isARepeat: false, keyCode: 33)
-            if let key { NSApp.mainMenu?.performKeyEquivalent(with: key) }
+            let handled = key.map { NSApp.mainMenu?.performKeyEquivalent(with: $0) ?? false }
+            let items = (NSApp.mainMenu?.items ?? []).flatMap { $0.submenu?.items ?? [] }.filter { $0.title == "Back" || $0.keyEquivalent == "[" }
+            say("shortcut handled \(handled as Any), active \(NSApp.isActive), menu " + items.map { "\($0.title) '\($0.keyEquivalent)' mask \($0.keyEquivalentModifierMask.rawValue) enabled \($0.isEnabled)" }.joined(separator: "; "))
             await wait()
         }
         func scrollDown() async {
@@ -93,6 +95,10 @@ extension AppModel {
             let window = NSApp.windows.first { $0.styleMask.contains(.closable) }
             window?.setContentSize(NSSize(width: 900, height: 480))
             await wait()
+            for case let view as NSScrollView in window?.contentView.map(all) ?? [] {
+                say("scroll view \(type(of: view)) \(view.frame.size) holding \(view.documentView?.frame.size ?? .zero)")
+            }
+            say("window \(window?.frame.size ?? .zero)")
             let page = (window?.contentView.map(all) ?? []).compactMap { $0 as? NSScrollView }
                 .filter { ($0.documentView?.frame.height ?? 0) > $0.contentView.bounds.height + 60 }.max { $0.frame.width < $1.frame.width }
             if let page {
