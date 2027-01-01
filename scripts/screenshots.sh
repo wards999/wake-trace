@@ -15,12 +15,6 @@ shoot() {
   pkill -x WakeTrace
   sleep 1
 }
-# Links between pages, and the way back.
-open -n --stderr "$PWD/shots/back.log" "build/Wake Trace.app" --args -example YES -section summary -testBack YES -showPeriod YES
-for _ in $(seq 60); do grep -q "BACK: finished" shots/back.log 2>/dev/null && break; sleep 1; done
-pkill -x WakeTrace; sleep 1
-cat shots/back.log
-grep -q "BACK: finished" shots/back.log && ! grep -q "BACK: FAILED" shots/back.log || { echo "error: going back doesn't work"; exit 1; }
 open build/WakeTrace-*.dmg
 sleep 15
 screencapture -x shots/disk-image.png || echo "no screenshot for disk-image"
@@ -38,6 +32,13 @@ if [ "${GITHUB_ACTIONS:-}" = true ]; then
   [ ! -e "$support/Night Ledger" ]
   echo "FILES MOVED: $(ls "$support/Wake Trace" | tr '\n' ' ')"
 fi
+
+# Links between pages, and the way back.
+open -n --stderr "$PWD/shots/back.log" "build/Wake Trace.app" --args -example YES -section summary -testBack YES -showPeriod YES
+for _ in $(seq 60); do grep -q "BACK: finished" shots/back.log 2>/dev/null && break; sleep 1; done
+pkill -x WakeTrace; sleep 1
+cat shots/back.log
+grep -q "BACK: finished" shots/back.log && ! grep -q "BACK: FAILED" shots/back.log || { echo "error: going back doesn't work"; exit 1; }
 
 # In the menu bar: no window or Dock icon at login or once the window is closed.
 kind() { lsappinfo info -only ApplicationType "$(lsappinfo find LSDisplayName="Wake Trace" | head -1)"; }

@@ -76,6 +76,9 @@ extension View {
 extension AppModel {
     /// Build machines only: follows links, then goes back with the real shortcut, and reports each step.
     func testBack() async {
+        try? await Task.sleep(for: .seconds(3)) // Until the window is there.
+        let window = NSApp.windows.first { $0.styleMask.contains(.closable) }
+        let frame = window?.frame
         func say(_ text: String) { FileHandle.standardError.write(Data("BACK: \(text)\n".utf8)) }
         func check(_ name: String, _ passed: Bool) {
             say("\(passed ? "ok" : "FAILED"): \(name) [\(section?.rawValue ?? "-"), \(trail.count) to go back, scroll \(Int(scroll))]")
@@ -96,7 +99,6 @@ extension AppModel {
         }
         func scrollDown() async {
             func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
-            let window = NSApp.windows.first { $0.styleMask.contains(.closable) }
             window?.setContentSize(NSSize(width: 900, height: 480))
             await wait()
             var views: [NSView] = []
@@ -116,7 +118,6 @@ extension AppModel {
             await wait()
         }
 
-        try? await Task.sleep(for: .seconds(3)) // Until the window is there.
         check("nothing to go back to at first", trail.isEmpty)
         await pressBack()
         check("the shortcut does nothing then", section == .summary && trail.isEmpty)
@@ -157,6 +158,7 @@ extension AppModel {
         await pressBack()
         check("back to the weeks", section == .history && layout() == "Weeks" && trail.isEmpty)
         UserDefaults.standard.removeObject(forKey: "historyView")
+        if let frame { window?.setFrame(frame, display: true) } // macOS remembers it.
         say("finished")
     }
 }
