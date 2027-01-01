@@ -8,7 +8,7 @@ struct MainView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(selection: Binding { model.section } set: { if let page = $0 { model.open(page) } }) {
+            List(selection: page) {
                 ForEach(Section.allCases) { section in
                     Label(section.rawValue, systemImage: section.icon).tag(section)
                 }
@@ -38,13 +38,6 @@ struct MainView: View {
         .onAppear { if UserDefaults.standard.bool(forKey: "dark") { NSApp.appearance = NSAppearance(named: .darkAqua) } }
         #endif
         .toolbar {
-            if let place = model.trail.last {
-                ToolbarItem(placement: .navigation) {
-                    Button("Back", systemImage: "chevron.left") { model.goBack() }
-                        .labelStyle(.titleAndIcon)
-                        .help("Back to \(place.section.rawValue)")
-                }
-            }
             Menu("Open", systemImage: "folder") {
                 Button("This Mac") { model.loadThisMac() }
                 Button("Saved Log…") { isChoosingFile = true }
@@ -59,6 +52,7 @@ struct MainView: View {
             Button("Refresh", systemImage: "arrow.clockwise") { model.refresh() }
                 .help("Read this Mac again")
         }
+        .toolbar { backButton }
         .sheet(isPresented: $model.isReviewing) { ReviewSheet(model: model) }
         .sheet(isPresented: $model.isShowingChanges) { ChangesSheet(model: model) }
         .sheet(isPresented: $model.isRemoving) { RemoveSheet(model: model) }
@@ -72,6 +66,21 @@ struct MainView: View {
             guard let url = urls.first, url.isFileURL else { return false }
             open(url)
             return true
+        }
+    }
+
+    /// What the sidebar has selected.
+    private var page: Binding<Section?> {
+        Binding(get: { model.section }, set: { if let page = $0 { model.open(page) } })
+    }
+
+    @ToolbarContentBuilder private var backButton: some ToolbarContent {
+        if let place = model.trail.last {
+            ToolbarItem(placement: .navigation) {
+                Button("Back", systemImage: "chevron.left") { model.goBack() }
+                    .labelStyle(.titleAndIcon)
+                    .help("Back to \(place.section.rawValue)")
+            }
         }
     }
 
