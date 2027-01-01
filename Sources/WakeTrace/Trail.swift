@@ -85,9 +85,14 @@ extension AppModel {
         func pressBack() async {
             let key = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: 0,
                                        context: nil, characters: "[", charactersIgnoringModifiers: "[", isARepeat: false, keyCode: 33)
-            let handled = key.map { NSApp.mainMenu?.performKeyEquivalent(with: $0) ?? false }
-            let items = (NSApp.mainMenu?.items ?? []).flatMap { $0.submenu?.items ?? [] }.filter { $0.title == "Back" || $0.keyEquivalent == "[" }
-            say("shortcut handled \(handled as Any), active \(NSApp.isActive), menu " + items.map { "\($0.title) '\($0.keyEquivalent)' mask \($0.keyEquivalentModifierMask.rawValue) enabled \($0.isEnabled)" }.joined(separator: "; "))
+            var handled = false
+            if let key, let menu = NSApp.mainMenu { handled = menu.performKeyEquivalent(with: key) }
+            say("shortcut handled \(handled), active \(NSApp.isActive)")
+            for menu in NSApp.mainMenu?.items ?? [] {
+                for item in menu.submenu?.items ?? [] where item.title == "Back" || item.keyEquivalent == "[" {
+                    say("menu \(menu.title) > \(item.title), key \(item.keyEquivalent), enabled \(item.isEnabled)")
+                }
+            }
             await wait()
         }
         func scrollDown() async {
@@ -95,12 +100,16 @@ extension AppModel {
             let window = NSApp.windows.first { $0.styleMask.contains(.closable) }
             window?.setContentSize(NSSize(width: 900, height: 480))
             await wait()
-            for case let view as NSScrollView in window?.contentView.map(all) ?? [] {
-                say("scroll view \(type(of: view)) \(view.frame.size) holding \(view.documentView?.frame.size ?? .zero)")
+            var views: [NSView] = []
+            if let content = window?.contentView { views = all(content) }
+            var page: NSScrollView?
+            for view in views {
+                guard let scroller = view as? NSScrollView else { continue }
+                let height = scroller.documentView?.frame.height ?? 0
+                say("scroll view \(scroller.frame.size) holding height \(height)")
+                if height > scroller.contentView.bounds.height + 60, scroller.frame.width > page?.frame.width ?? 0 { page = scroller }
             }
             say("window \(window?.frame.size ?? .zero)")
-            let page = (window?.contentView.map(all) ?? []).compactMap { $0 as? NSScrollView }
-                .filter { ($0.documentView?.frame.height ?? 0) > $0.contentView.bounds.height + 60 }.max { $0.frame.width < $1.frame.width }
             if let page {
                 page.contentView.scroll(to: NSPoint(x: 0, y: page.contentView.bounds.minY + 60))
                 page.reflectScrolledClipView(page.contentView)
