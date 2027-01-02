@@ -56,7 +56,7 @@ open -n "build/Wake Trace.app" --args -example YES -atLogin YES
 sleep 8; screencapture -x shots/menu-bar-login.png || true
 expect "started at login" UIElement
 pkill -x WakeTrace; sleep 1
-open -n --stderr "$PWD/shots/panel.log" "build/Wake Trace.app" --args -example YES -atLogin YES -testPanel YES
+open -n --stderr "$PWD/shots/panel.log" "build/Wake Trace.app" --args -example YES -atLogin YES -testPanel YES -power charging
 sleep 8; screencapture -x shots/menu-bar-panel.png || true
 sed 's/^/MENU BAR: /' shots/panel.log
 expect "panel open" UIElement
@@ -66,6 +66,10 @@ sleep 5; screencapture -x shots/menu-bar-reopened.png || true
 expect "opened again" Foreground
 front "opened again"
 [ "$(pgrep -x WakeTrace)" = "$first" ]
+pkill -x WakeTrace; sleep 1
+open -n "build/Wake Trace.app" --args -example YES -atLogin YES -testPanel YES -power battery
+sleep 8; screencapture -x shots/menu-bar-panel-battery.png || true
+expect "panel open on battery" UIElement
 pkill -x WakeTrace; sleep 1
 open -n "build/Wake Trace.app" --args -example YES -atLogin YES -testPanel YES -testExpand YES
 sleep 12; screencapture -x shots/menu-bar-expanded.png || true

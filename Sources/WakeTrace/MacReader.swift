@@ -73,4 +73,23 @@ enum MacReader {
         guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue() else { return nil }
         return IOPSGetProvidingPowerSourceType(info)?.takeUnretainedValue() as String?
     }
+
+    /// The Mac's own battery, or nil if it has none.
+    static func battery() -> PowerNow? {
+        #if SCREENSHOTS
+        // The build machines have no battery.
+        if let state = UserDefaults.standard.string(forKey: "power") {
+            return PowerNow(["Type": "InternalBattery", "Current Capacity": 32, "Max Capacity": 100, "Is Charging": state == "charging",
+                             "Power Source State": state == "battery" ? "Battery Power" : "AC Power",
+                             "Time to Empty": 250, "Time to Full Charge": 80])
+        }
+        #endif
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+              let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
+        for source in sources {
+            if let description = IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue() as? [String: Any],
+               let battery = PowerNow(description) { return battery }
+        }
+        return nil
+    }
 }

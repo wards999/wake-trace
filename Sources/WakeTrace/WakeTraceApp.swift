@@ -161,6 +161,10 @@ private struct MenuPanel: View {
                 Button("Check Again", systemImage: "arrow.clockwise") { model.refresh() }
                     .labelStyle(.iconOnly).buttonStyle(.borderless).help("Read this Mac again")
             }
+            if let power = PowerMeter.shared.now {
+                row(power.icon, Palette.battery, power.title, [power.detail])
+                Divider()
+            }
             if let health = model.health {
                 HealthBanner(health: health) {
                     model.show($0, isLink: false)
@@ -200,7 +204,9 @@ private struct MenuPanel: View {
         }
         .padding(16)
         .frame(width: 320)
+        .onDisappear { PowerMeter.shared.stop() }
         .onAppear {
+            PowerMeter.shared.start()
             model.refresh()
             #if SCREENSHOTS
             if UserDefaults.standard.bool(forKey: "testExpand") {
