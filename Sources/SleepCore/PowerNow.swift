@@ -34,7 +34,7 @@ public struct PowerNow: Equatable, Sendable {
     }
 
     public var detail: String {
-        let time = minutes.map { $0 < 60 ? "\($0)m" : $0 % 60 == 0 ? "\($0 / 60)h" : "\($0 / 60)h \($0 % 60)m" }
+        let time = minutes.map { ReportWriter.duration($0 * 60) }
         return switch state {
         case .onBattery: time.map { "\(percent)%, about \($0) left" } ?? "\(percent)%"
         case .charging: time.map { "\(percent)%, full in about \($0)" } ?? "\(percent)%, charging"
