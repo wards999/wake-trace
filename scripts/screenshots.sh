@@ -34,7 +34,7 @@ if [ "${GITHUB_ACTIONS:-}" = true ]; then
 fi
 
 # Links between pages, and the way back.
-open -n --stderr "$PWD/shots/back.log" "build/Wake Trace.app" --args -example YES -section summary -testBack YES -showPeriod YES
+open -n --stderr "$PWD/shots/back.log" "build/Wake Trace.app" --args -example YES -section summary -testBack YES -power charging -showPeriod YES
 for _ in $(seq 60); do grep -q "BACK: finished" shots/back.log 2>/dev/null && break; sleep 1; done
 pkill -x WakeTrace; sleep 1
 cat shots/back.log
@@ -227,7 +227,7 @@ for day in range(7):
 LOG
 shoot long-sleep --args -log "$PWD/build/quiet.log" -section sleep -card night
 shoot week-pointed --args -log "$PWD/build/quiet.log" -section summary -pointAtWeek 0.3
-shoot week-dark --args -log "$PWD/build/quiet.log" -section summary -dark YES -pointAtWeek 0.7
+shoot week-dark --args -log "$PWD/build/quiet.log" -section summary -dark YES -pointAtWeek 0.7 -power battery
 shoot history-background --args -log "$PWD/build/quiet.log" -testBackgroundWakes YES
 shoot history-dark --args -example YES -section history -dark YES
 shoot repeat-quiet --args -log "$PWD/build/quiet.log" -section repeat
@@ -242,7 +242,7 @@ shoot history-weeks --args -example YES -section history -historyView Weeks
 shoot history-one-week --args -example YES -section history -showPeriod YES
 shoot history-months --args -example YES -section history -historyView Months
 for section in summary sleep battery repeat history awake settings scheduled; do
-  shoot "$section" --args -example YES -section "$section"
+  shoot "$section" --args -example YES -section "$section" -power charging
 done
 
 # Removing the app must leave this Mac as it was. The changes made above are still in place.

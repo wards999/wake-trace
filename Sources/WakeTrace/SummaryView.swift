@@ -9,6 +9,7 @@ struct SummaryView: View {
         LogStateView(model: model, isEmpty: false, emptyText: "") {
             ScrollView {
                 VStack(spacing: 12) {
+                    if let power = PowerMeter.shared.now { PowerStrip(power: power) { model.follow(.battery) } }
                     if let health = model.health { Verdict(health: health) { model.show($0) } }
                     if let latest = model.visibleNights.last {
                         LatestSleep(night: latest, model: model)
@@ -29,7 +30,11 @@ struct SummaryView: View {
         }
         .navigationTitle("Summary")
         .navigationSubtitle(model.source.label)
-        .onAppear { model.refreshStatus() }
+        .onAppear {
+            model.refreshStatus()
+            PowerMeter.shared.start(for: .summary)
+        }
+        .onDisappear { PowerMeter.shared.stop(for: .summary) }
     }
 
     private var cards: some View {
@@ -76,6 +81,29 @@ struct SummaryView: View {
         }
         .buttonStyle(TileButtonStyle())
         .help("Open \(page.rawValue)")
+    }
+}
+
+/// What the Mac is running on now, as in the menu bar panel.
+private struct PowerStrip: View {
+    let power: PowerNow
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 10) {
+                IconTile(power.icon, Palette.battery)
+                Text(power.title).font(.headline)
+                Text(power.detail).foregroundStyle(.secondary).monospacedDigit()
+                Spacer(minLength: 0)
+                Chevron()
+            }
+            .padding(.horizontal, 14).padding(.vertical, 9)
+            .background(Palette.battery.opacity(0.14), in: .rect(cornerRadius: 12))
+            .accessibilityElement(children: .combine)
+        }
+        .buttonStyle(TileButtonStyle())
+        .help("Open Battery")
     }
 }
 

@@ -2,7 +2,7 @@ import IOKit.ps
 import SwiftUI
 import SleepCore
 
-/// Follows the battery while the menu bar panel is open. macOS says when it changes, so nothing runs in between.
+/// Follows the battery while the menu bar panel or the Summary page shows it. macOS says when it changes, so nothing runs in between.
 @Observable
 final class PowerMeter {
     /// Kept for as long as the app runs, because macOS holds on to it.
@@ -11,8 +11,11 @@ final class PowerMeter {
     /// Nil on a Mac without a battery.
     private(set) var now: PowerNow?
     @ObservationIgnored private var changes: CFRunLoopSource?
+    enum Viewer { case panel, summary }
+    @ObservationIgnored private var viewers: Set<Viewer> = []
 
-    func start() {
+    func start(for viewer: Viewer) {
+        viewers.insert(viewer)
         read()
         guard changes == nil else { return }
         let me = Unmanaged.passUnretained(self).toOpaque()
@@ -23,7 +26,9 @@ final class PowerMeter {
         if let changes { CFRunLoopAddSource(CFRunLoopGetMain(), changes, .commonModes) }
     }
 
-    func stop() {
+    func stop(for viewer: Viewer) {
+        viewers.remove(viewer)
+        guard viewers.isEmpty else { return }
         if let changes { CFRunLoopRemoveSource(CFRunLoopGetMain(), changes, .commonModes) }
         changes = nil
     }

@@ -204,9 +204,9 @@ private struct MenuPanel: View {
         }
         .padding(16)
         .frame(width: 320)
-        .onDisappear { PowerMeter.shared.stop() }
+        .onDisappear { PowerMeter.shared.stop(for: .panel) }
         .onAppear {
-            PowerMeter.shared.start()
+            PowerMeter.shared.start(for: .panel)
             model.refresh()
             #if SCREENSHOTS
             if UserDefaults.standard.bool(forKey: "testExpand") {
